@@ -20,7 +20,7 @@ export default defineConfig({
       enabled: true,
       provider: 'v8',
       include: ['**/*.{ts,vue}'],
-      exclude: ['test/**', '.nuxt/**', '**/*.config.ts', 'server/api/**', 'server/routes/**', 'server/plugins/**', 'server/database/**', 'scripts/**'],
+      exclude: ['test/**', '.nuxt/**', '**/*.config.ts', 'server/api/**', 'server/routes/**', 'server/middleware/**', 'server/plugins/**', 'server/database/**', 'scripts/**'],
       thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },
     },
   },

@@ -193,7 +193,10 @@ Prévues plus tard : `pnpm content:pull` et `pnpm content:reset` (#74).
   `test/rich-text.test.ts`). Le champ `richText()` l'assainit aussi à la
   validation (`shared/content/rich-text.ts`, bibliothèque `xss`, CNT-06).
   Valider toute entrée côté serveur avec le schéma Zod. Aucun secret dans le code :
-  variables d'environnement en local, GitHub Environments en CI.
+  variables d'environnement en local (liste dans `.env.example`), GitHub
+  Environments en CI. En-têtes de sécurité (HSTS, CSP sans `unsafe-eval`…) :
+  `securityHeaders` du layer, en production ; le site refuse tout sauf GET et HEAD
+  (`apps/site/server/middleware/read-only.ts`).
 - Un lien externe s'ouvre dans un nouvel onglet avec `rel="noopener"` et le
   signale aux lecteurs d'écran.
 

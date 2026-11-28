@@ -144,4 +144,21 @@ describe('site avec une base', async () => {
 
     expect(race?.superEvent).toMatchObject({ '@type': 'SportsEvent', 'url': 'https://trail-besseges.fr/' })
   })
+
+  it('AUT-14 : le site envoie HSTS, nosniff, Referrer-Policy et une CSP sans unsafe-eval', async () => {
+    const response = await fetch(url('/'))
+
+    expect(response.headers.get('strict-transport-security')).toBe('max-age=31536000')
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff')
+    expect(response.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin')
+    expect(response.headers.get('content-security-policy')).toMatch(/default-src 'self'/)
+    expect(response.headers.get('content-security-policy')).not.toContain('unsafe-eval')
+    expect(response.headers.get('x-robots-tag')).toBeNull()
+  })
+
+  it.each(['/', '/api/content', '/api/auth/login', '/api/upload', '/mentions-legales'])('AUT-17 : POST %s sur le site renvoie 404 ou 405', async (path) => {
+    const response = await fetch(url(path), { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
+
+    expect([404, 405]).toContain(response.status)
+  })
 })

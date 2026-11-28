@@ -86,4 +86,14 @@ describe('connexion (admin)', async () => {
     expect(blocked.status).toBe(429)
     expect((await blocked.json()).message).toBe('Trop de tentatives. Réessayez dans 15 minutes.')
   })
+
+  it('AUT-14 / AUT-15 / AUT-16 : l’admin envoie ses en-têtes de sécurité et demande à ne pas être indexé', async () => {
+    const response = await fetch(url('/connexion'))
+
+    expect(response.headers.get('strict-transport-security')).toBe('max-age=31536000')
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff')
+    expect(response.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin')
+    expect(response.headers.get('content-security-policy')).toContain('frame-ancestors \'self\'')
+    expect(response.headers.get('x-robots-tag')).toBe('noindex, nofollow')
+  })
 })

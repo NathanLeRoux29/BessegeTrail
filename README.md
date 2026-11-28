@@ -56,6 +56,11 @@ pnpm admin:user disable --email marie@exemple.fr
 docker compose exec admin node .output/server/cli/admin-user.mjs create --email marie@exemple.fr --name Marie
 ```
 
+### Variables d'environnement
+
+`.env.example` liste les variables des apps, sans valeur. Copier en `.env` pour un
+essai local sans Docker ; `.env` n'est jamais versionné (vérifié par un test).
+
 ### Secret de l'admin
 
 `NUXT_APP_SECRET` (32 caractères au moins, par exemple `openssl rand -base64 32`)
