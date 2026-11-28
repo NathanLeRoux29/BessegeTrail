@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { blockSchemas } from '../shared/content/blocks'
 import { appendListItem, fieldConstraints, formInputs, getAt, listLimit, moveListItem, newListItem, removeListItem, sectionForms, sectionPaths, setAt, type FormField } from '../shared/content/forms'
 import { editorPages } from '../shared/content/pages'
+import { internalTargets } from '../shared/content/site'
 import { blockIssues } from '../shared/content/validation'
 
 // Le schéma JSON d'un bloc a-t-il un champ à ce chemin ? Un segment numérique
@@ -62,6 +63,17 @@ describe('formulaires de l’éditeur', () => {
   })
 })
 
+describe('menu du header', () => {
+  it('SOC-02 : la destination d’un lien propose chaque cible interne, avec un libellé', () => {
+    const menu = sectionForms.header!.find(field => field.type === 'list')!
+    const target = formInputs(menu.type === 'list' ? menu.fields : []).find(field => field.path === 'target')!
+
+    expect(target.type === 'text' && target.suggestions?.map(([value]) => value)).toEqual(internalTargets)
+    expect(target.type === 'text' && target.suggestions?.find(([value]) => value === '/infos-pratiques#faq')?.[1]).toBe('Infos pratiques › Questions fréquentes')
+    expect(target.type === 'text' && target.suggestions?.find(([value]) => value === '/epreuves/trail-40')?.[1]).toBe('Épreuve › Trail 40 km')
+  })
+})
+
 describe('contraintes des champs', () => {
   it('CNT-03 : longueur maximale et caractère obligatoire lus dans le schéma', () => {
     expect(fieldConstraints('home.presentation', 'title')).toEqual({ required: true, maxLength: 80 })
@@ -115,6 +127,7 @@ describe('listes', () => {
   it('EDI-13 : un nouvel élément prend les valeurs par défaut du schéma', () => {
     expect(newListItem('infos.faq', 'items')).toEqual({ question: 'Question', answer: '' })
     expect(newListItem('home.partenaires', 'items')).toEqual({ name: 'Partenaire', logo: '', url: '' })
+    expect(newListItem('header', 'menu')).toEqual({ label: 'Lien', target: '/#presentation' })
   })
 })
 

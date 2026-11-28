@@ -209,3 +209,55 @@ test('épreuve : l’interrupteur masque l’épreuve, signalé dans l’aperçu
   await expect(form().getByText('Cette épreuve est masquée : elle n’apparaîtra pas sur le site.')).toBeVisible()
   await leaveWithoutSaving()
 })
+
+test('EDI-03 : header, footer et paramètres s’éditent avec l’accueil en aperçu', async () => {
+  await page.goto('/pages/elements-communs')
+  await expect(preview().locator('#accueil')).toBeVisible()
+  await expect(form().locator('[data-section-title]')).toHaveText(['Paramètres généraux', 'Header', 'Footer'])
+
+  await field('Nom de l’événement').fill('Trail des Cévennes')
+  await expect(preview().locator('#accueil h1')).toHaveText('Trail des Cévennes')
+
+  await open('Header')
+  await field('Titre du site').fill('Trail Bessèges')
+  await expect(preview().locator('.site-header')).toContainText('Trail Bessèges')
+  await expect(form().getByRole('group', { name: 'Logo' }).locator('img')).toBeVisible()
+
+  await open('Footer')
+  await field('Nom de l’association').fill('Les Amis du Trail')
+  await expect(preview().locator('.site-footer')).toContainText('Les Amis du Trail')
+
+  await page.getByRole('button', { name: 'Enregistrer le brouillon' }).click()
+  await expect(page.getByRole('status', { name: 'État de la page' })).toContainText('Modifications non publiées')
+  await page.reload()
+  await open('Footer')
+  await expect(field('Nom de l’association')).toHaveValue('Les Amis du Trail')
+})
+
+test('éléments communs : changer la date de départ met à jour le compte à rebours de l’aperçu', async () => {
+  await page.goto('/pages/elements-communs')
+  const spoken = preview().locator('#accueil .countdown .visually-hidden')
+  const days = async () => Number((await spoken.textContent())?.match(/(\d+) jours?/)?.[1])
+  await expect(spoken).toContainText('Départ dans')
+  const before = await days()
+
+  await field('Date et heure du premier départ').fill('2030-04-17T09:00')
+
+  await expect.poll(days).toBeGreaterThan(before + 365)
+  await leaveWithoutSaving()
+})
+
+test('éléments communs : un lien de menu vers /infos-pratiques#faq s’affiche dans le header de l’aperçu', async () => {
+  await page.goto('/pages/elements-communs')
+  await open('Header')
+  const menu = form().getByRole('group', { name: /^Menu/ })
+
+  await menu.getByRole('button', { name: 'Ajouter un lien' }).click()
+  const added = menu.getByRole('listitem').last()
+  await added.getByLabel(/^Libellé/).fill('Questions')
+  await added.getByLabel(/^Destination/).fill('/infos-pratiques#faq')
+
+  await expect(preview().locator('.site-header a[href="/infos-pratiques#faq"]').filter({ hasText: 'Questions' })).toHaveCount(1)
+  await expect(added.getByLabel(/^Destination/)).toHaveAttribute('list', /-suggestions$/)
+  await leaveWithoutSaving()
+})

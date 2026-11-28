@@ -17,7 +17,8 @@ const errorId = computed(() => props.error ? `${props.id}-erreur` : undefined)
 const describedBy = computed(() => [helpId.value, errorId.value].filter(Boolean).join(' ') || undefined)
 
 const text = computed(() => typeof model.value === 'string' ? model.value : '')
-const counted = computed(() => ['text', 'textarea'].includes(props.field.type) && props.constraints.maxLength !== undefined)
+// Compteur des textes à rédiger ; la limite technique d'un lien (500) n'en est pas une.
+const counted = computed(() => ['text', 'textarea'].includes(props.field.type) && props.constraints.maxLength !== undefined && props.constraints.maxLength < 500)
 // EDI-16 : seul un lien valide (https:// ou mailto:) peut être testé.
 const testable = computed(() => props.field.type === 'url' && isExternalUrl(text.value.trim()))
 
@@ -116,10 +117,22 @@ function onInput(event: Event) {
         :inputmode="field.type === 'number' ? 'decimal' : undefined"
         :step="field.type === 'number' ? 'any' : undefined"
         :placeholder="field.type === 'url' ? 'https://' : undefined"
+        :list="'suggestions' in field && field.suggestions ? `${id}-suggestions` : undefined"
         :aria-invalid="error ? 'true' : undefined"
         :aria-describedby="describedBy"
         @input="onInput"
       >
+      <datalist
+        v-if="'suggestions' in field && field.suggestions"
+        :id="`${id}-suggestions`"
+      >
+        <option
+          v-for="[value, label] in field.suggestions"
+          :key="value"
+          :value="value"
+          :label="label"
+        />
+      </datalist>
       <a
         v-if="testable"
         class="test-link"

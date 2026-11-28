@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import { blockSchemas, infoIcons, type BlockKey } from './blocks'
+import { editorPages } from './pages'
+import { internalTargets } from './site'
 
 // Formulaires de l'éditeur (spec 06, EDI-10) : les champs de chaque section, par
 // identifiant de section (pages.ts). Le chemin désigne un champ du bloc
@@ -15,6 +17,8 @@ interface BaseInput {
 export interface InputField extends BaseInput {
   type: 'text' | 'textarea' | 'url' | 'email' | 'number' | 'datetime'
   rows?: number
+  // Valeurs proposées (valeur, libellé), sans en imposer : destination d'un lien.
+  suggestions?: readonly (readonly [value: string, label: string])[]
 }
 
 export interface ToggleField extends BaseInput {
@@ -122,6 +126,15 @@ const infoIconLabels: Record<typeof infoIcons[number], string> = {
   douche: 'Douches',
   restauration: 'Restauration',
   info: 'Information',
+}
+
+// Libellé d'une cible interne du menu : « Accueil › Galerie », « Infos
+// pratiques », « Épreuve › Trail 40 km ».
+function targetLabel(target: string): string {
+  const [path, anchor] = target.split('#')
+  const page = editorPages.find(candidate => candidate.path === (path || '/') && candidate.id !== 'elements-communs')!
+  if (!anchor) return page.kind === 'Épreuve' ? `Épreuve › ${page.label}` : page.label
+  return `${page.label} › ${page.sections.find(section => section.preview === `#${anchor}`)?.label ?? anchor}`
 }
 
 export const sectionForms: Record<string, FormField[]> = {
@@ -242,9 +255,66 @@ export const sectionForms: Record<string, FormField[]> = {
   ],
   'page.mentions-legales': [title()],
   'page.confidentialite': [title()],
-  'settings': [{ type: 'text', path: 'eventName', label: 'Nom de l’événement' }],
-  'header': [title('Titre du site')],
-  'footer': [{ type: 'text', path: 'association', label: 'Nom de l’association' }],
+  // Éléments communs (spec 01)
+  'settings': [
+    { type: 'text', path: 'eventName', label: 'Nom de l’événement' },
+    { type: 'row', fields: [
+      { type: 'text', path: 'edition', label: 'Édition', help: 'Ex. « 1re édition »' },
+      { type: 'text', path: 'place', label: 'Lieu' },
+    ] },
+    { type: 'row', fields: [
+      { type: 'datetime', path: 'startDate', label: 'Date et heure du premier départ', help: 'Heure de Paris. Utilisée par le compte à rebours.' },
+      { type: 'text', path: 'dateLabel', label: 'Date affichée', help: 'Ex. « Samedi 17 avril 2027 »' },
+    ] },
+    { type: 'email', path: 'email', label: 'E-mail de contact' },
+    { type: 'url', path: 'registerUrl', label: 'Lien d’inscription général', help: 'Utilisé par les boutons « S’inscrire » qui n’ont pas de lien propre.' },
+    {
+      type: 'group',
+      label: 'Réseaux sociaux',
+      help: 'Vide : le réseau n’est pas affiché.',
+      fields: [
+        { type: 'url', path: 'socials.facebook', label: 'Facebook' },
+        { type: 'url', path: 'socials.instagram', label: 'Instagram' },
+        { type: 'url', path: 'socials.strava', label: 'Strava' },
+        { type: 'url', path: 'socials.youtube', label: 'YouTube' },
+      ],
+    },
+    {
+      type: 'group',
+      label: 'Référencement de l’accueil (Google)',
+      help: 'Vide : construit à partir du nom de l’événement. Sert aussi aux pages sans référencement propre.',
+      fields: [
+        { type: 'text', path: 'seo.title', label: 'Titre de l’accueil dans Google' },
+        { type: 'textarea', path: 'seo.description', label: 'Description dans Google', rows: 3 },
+      ],
+    },
+  ],
+  'header': [
+    { type: 'image', path: 'logo', label: 'Logo', upload: 'logo' },
+    title('Titre du site'),
+    {
+      type: 'list',
+      path: 'menu',
+      label: 'Menu',
+      item: { name: 'lien', title: 'label' },
+      collapsed: true,
+      fields: [
+        { type: 'text', path: 'label', label: 'Libellé' },
+        {
+          type: 'text',
+          path: 'target',
+          label: 'Destination',
+          help: 'Choisissez une section de l’accueil, une page ou une épreuve dans la liste, ou saisissez un lien https://',
+          suggestions: internalTargets.map(target => [target, targetLabel(target)] as const),
+        },
+      ],
+    },
+    buttonRow('cta', 'Lien du bouton', 'Vide : lien d’inscription général.'),
+  ],
+  'footer': [
+    { type: 'text', path: 'association', label: 'Nom de l’association' },
+    { type: 'text', path: 'text', label: 'Texte de bas de page' },
+  ],
 }
 
 // Champs saisissables d'un formulaire, lignes et groupes dépliés ; ceux d'une

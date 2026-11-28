@@ -79,8 +79,8 @@ export const file = z.object({
 }).prefault({})
 
 // Destination d'un lien du menu (SOC-02) : une cible interne (internalTargets) ou
-// un lien externe.
-export const menuTarget = z.union([z.enum(internalTargets), filledExternalUrl], { error: 'Destination inconnue' })
+// un lien externe. Par défaut (nouveau lien), la première section de l'accueil.
+export const menuTarget = z.union([z.enum(internalTargets), filledExternalUrl], { error: 'Destination inconnue' }).default(internalTargets[0]!)
 
 // Titre et description pour les moteurs de recherche (SOC-21). Vides, ils sont
 // construits à partir du nom de l'événement.

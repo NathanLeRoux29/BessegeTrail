@@ -30,6 +30,12 @@ describe('FormInput', () => {
     expect(wrapper.get('.counter').text()).toBe('7 / 80')
   })
 
+  it('CNT-03 : la limite technique d’un lien (500) n’est pas comptée', async () => {
+    const wrapper = await mountInput({ field: { type: 'text', path: 'target', label: 'Destination' }, modelValue: '/#presentation', constraints: { required: false, maxLength: 500 } })
+
+    expect(wrapper.find('.counter').exists()).toBe(false)
+  })
+
   it('EDI-11 : l’erreur s’affiche sous le champ, en français, et le champ est marqué invalide', async () => {
     const wrapper = await mountInput({ field: { type: 'text', path: 'title', label: 'Titre', help: 'Aide.' }, error: 'Ce champ est obligatoire' })
 
@@ -52,6 +58,13 @@ describe('FormInput', () => {
     const wrapper = await mountInput({ field: { type: 'url', path: 'cta.url', label: 'Lien du bouton' }, modelValue: 'javascript:alert(1)' })
 
     expect(wrapper.find('a').exists()).toBe(false)
+  })
+
+  it('SOC-02 : un champ propose des valeurs (liste de suggestions), sans en imposer', async () => {
+    const wrapper = await mountInput({ field: { type: 'text', path: 'target', label: 'Destination', suggestions: [['/infos-pratiques', 'Infos pratiques'], ['/#galerie', 'Accueil › Galerie']] } })
+
+    expect(wrapper.get('input').attributes('list')).toBe('champ-suggestions')
+    expect(wrapper.findAll('#champ-suggestions option').map(option => [option.attributes('value'), option.attributes('label')])).toEqual([['/infos-pratiques', 'Infos pratiques'], ['/#galerie', 'Accueil › Galerie']])
   })
 
   it('la saisie met à jour la valeur ; un nombre vide vaut null', async () => {
