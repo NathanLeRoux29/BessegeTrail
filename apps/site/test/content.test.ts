@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { fileURLToPath } from 'node:url'
 import { readMigrationFiles } from 'drizzle-orm/migrator'
 import { afterAll, describe, expect, it } from 'vitest'
-import { $fetch, setup } from '@nuxt/test-utils/e2e'
+import { $fetch, setup, url } from '@nuxt/test-utils/e2e'
 import type { PublishedContent } from '../../../packages/shared/shared/content/blocks'
 import { prepareDatabase } from '../../../packages/shared/server/utils/database'
 
@@ -21,6 +21,9 @@ function write(sql: string, ...params: string[]) {
   db.close()
 }
 
+// Une épreuve visible et une masquée ; les autres, absentes, sont masquées par défaut.
+write('INSERT INTO blocks (key, published) VALUES (?, ?)', 'race.trail-40', JSON.stringify({ visible: true }))
+write('INSERT INTO blocks (key, published) VALUES (?, ?)', 'race.trail-13', JSON.stringify({ visible: false }))
 write('INSERT INTO blocks (key, published, draft) VALUES (?, ?, ?)', 'home.contact',
   JSON.stringify({ visible: true, title: 'Écrivez-nous' }),
   JSON.stringify({ visible: true, title: 'Brouillon non publié' }))
@@ -53,5 +56,10 @@ describe('site avec une base', async () => {
     const html = await $fetch<string>('/')
 
     expect(html).toMatch(/<html[^>]* lang="fr"/)
+  })
+
+  it('EPR-11 : une épreuve masquée renvoie une 404, une épreuve visible s’affiche', async () => {
+    expect((await fetch(url('/epreuves/trail-13'))).status).toBe(404)
+    expect((await fetch(url('/epreuves/trail-40'))).status).toBe(200)
   })
 })

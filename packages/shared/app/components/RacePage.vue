@@ -5,7 +5,8 @@ import { frenchNumber, gpxFileName, raceFigures, type VisibleRace } from '#besse
 // Page d'une épreuve (spec 03), rendue par le site avec le contenu publié et par
 // l'aperçu de l'admin avec les brouillons : bannière (EPR-01), chiffres clés
 // (EPR-02), parcours et informations complémentaires (EPR-03), tracé et profil
-// (EPR-04), encadré Inscription avec le GPX (EPR-05).
+// (EPR-04), encadré Inscription avec le GPX (EPR-05) et les boutons externes
+// (EPR-06 à EPR-08), lien vers toutes les épreuves (EPR-09).
 const props = defineProps({
   race: { type: Object as PropType<VisibleRace>, required: true },
   // Nom de l'événement, pour le nom du GPX téléchargé.
@@ -30,6 +31,16 @@ const maps = computed(() => [
         priority
       />
       <div class="container">
+        <NuxtLink
+          class="breadcrumb"
+          to="/#epreuves"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          ><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
+          Toutes les épreuves
+        </NuxtLink>
         <span class="eyebrow">{{ eyebrow }}</span>
         <h1>{{ race.name }}</h1>
       </div>
@@ -93,6 +104,30 @@ const maps = computed(() => [
         >
           {{ race.price }}
         </p>
+        <!-- EPR-06 à EPR-08 : liens externes, nom accessible explicite. -->
+        <AppButton
+          v-if="race.registerUrl"
+          :to="race.registerUrl"
+          target="_blank"
+          rel="noopener"
+        >
+          S’inscrire<span class="visually-hidden"> : {{ race.name }} (nouvel onglet)</span>
+        </AppButton>
+        <p
+          v-else
+          class="note"
+        >
+          Les inscriptions ouvriront prochainement.
+        </p>
+        <AppButton
+          v-if="race.resultsUrl"
+          variant="secondary"
+          :to="race.resultsUrl"
+          target="_blank"
+          rel="noopener"
+        >
+          Voir les résultats<span class="visually-hidden"> : {{ race.name }} (nouvel onglet)</span>
+        </AppButton>
         <AppButton
           v-if="race.gpx.src"
           variant="outline"
@@ -143,7 +178,35 @@ const maps = computed(() => [
   background: linear-gradient(180deg, color-mix(in srgb, var(--color-secondary) 70%, transparent) 0%, color-mix(in srgb, var(--color-secondary) 92%, transparent) 100%);
 }
 
-.race-hero .container { width: 100%; }
+.race-hero .container {
+  display: grid;
+  justify-items: start;
+  width: 100%;
+}
+
+/* EPR-09 */
+.breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-bottom: 8px;
+  font-weight: 600;
+  color: var(--color-background);
+  text-decoration: none;
+}
+
+.breadcrumb:hover { text-decoration: underline; }
+
+.breadcrumb svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 
 .eyebrow {
   display: inline-flex;
@@ -285,6 +348,11 @@ h1 {
 }
 
 .race-aside .button { width: 100%; }
+
+.note {
+  margin: 4px 0 0;
+  font-size: 0.9rem;
+}
 
 @media (max-width: 960px) {
   .race-layout { grid-template-columns: 1fr; }

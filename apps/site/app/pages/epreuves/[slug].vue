@@ -2,12 +2,15 @@
 import { races, type RaceSlug } from '#bessege/content/site'
 
 // Page d'une épreuve : rendue par le composant du layer, aussi utilisé par l'aperçu
-// de l'admin. Une épreuve inconnue renvoie une 404.
+// de l'admin. Une épreuve inconnue ou masquée renvoie une 404 (EPR-11).
 const slug = String(useRoute().params.slug) as RaceSlug
 if (!races.some(race => race.slug === slug)) {
   throw createError({ statusCode: 404, statusMessage: 'Épreuve introuvable', fatal: true })
 }
 const { data: content } = await usePublishedContent()
+if (content.value && !content.value[`race.${slug}`].visible) {
+  throw createError({ statusCode: 404, statusMessage: 'Épreuve introuvable', fatal: true })
+}
 const race = computed(() => content.value && { ...content.value[`race.${slug}`], slug })
 </script>
 
