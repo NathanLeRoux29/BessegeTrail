@@ -62,4 +62,10 @@ describe('InfosPage', () => {
 
     expect(wrapper.findAll('#pratiques .info-card')).toHaveLength(6)
   })
+
+  it('INF-10 : la section Questions fréquentes affiche ses questions', async () => {
+    const wrapper = await mountInfos()
+
+    expect(wrapper.findAll('#faq details').length).toBeGreaterThan(0)
+  })
 })

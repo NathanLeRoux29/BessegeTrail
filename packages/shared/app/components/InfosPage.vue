@@ -57,11 +57,10 @@ const dateAndPlace = computed(() => [props.content.settings.dateLabel, props.con
         :anchor="section.anchor"
         :background="section.background"
       />
-      <!-- Questions fréquentes à venir (#32). -->
-      <PageSection
-        v-else
+      <FaqSection
+        v-else-if="section.key === 'infos.faq'"
+        :block="content['infos.faq']"
         :anchor="section.anchor"
-        :title="content[section.key].title"
         :background="section.background"
       />
     </template>
