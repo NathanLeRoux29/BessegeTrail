@@ -77,19 +77,68 @@ export interface ListField {
   collapsed?: boolean
 }
 
-export type FormField = FormInput | RowField | GroupField | ListField
+// Texte d'aide entre les champs, avec un lien éventuel vers une autre page.
+export interface NoteField {
+  type: 'note'
+  text: string
+  link?: { label: string, to: string }
+}
+
+// Épreuves de l'accueil (section Les épreuves) : leur état et un lien vers leur
+// éditeur ; chaque épreuve se modifie sur sa propre page.
+export interface RaceLinksField {
+  type: 'raceLinks'
+}
+
+export type FormField = FormInput | RowField | GroupField | ListField | NoteField | RaceLinksField
 
 const title = (label = 'Titre'): InputField => ({ type: 'text', path: 'title', label })
 
+// Bouton d'une section : texte et lien côte à côte.
+const buttonRow = (path: string, linkLabel: string, help?: string): RowField => ({
+  type: 'row',
+  fields: [
+    { type: 'text', path: `${path}.label`, label: 'Texte du bouton' },
+    { type: 'url', path: `${path}.url`, label: linkLabel, ...(help && { help }) },
+  ],
+})
+
 export const sectionForms: Record<string, FormField[]> = {
+  // Accueil (spec 02)
+  'home.hero': [
+    { type: 'image', path: 'image', label: 'Image de fond', upload: 'image', help: 'Photo paysage, au moins 1 600 px de large. Elle est assombrie automatiquement pour que le texte reste lisible.' },
+    { type: 'textarea', path: 'subtitle', label: 'Sous-titre', rows: 3 },
+    buttonRow('cta', 'Lien du bouton', 'Vide : lien d’inscription général (Paramètres généraux).'),
+    { type: 'toggle', path: 'showCountdown', label: 'Afficher le compte à rebours', help: 'Calculé à partir de la date de départ (Paramètres généraux).' },
+    { type: 'text', path: 'afterText', label: 'Texte affiché après le départ', help: 'Remplace le compte à rebours une fois la course passée.' },
+  ],
   'home.presentation': [
     title(),
     { type: 'rich', path: 'text', label: 'Texte' },
     { type: 'image', path: 'image', label: 'Image (facultative)', upload: 'image' },
   ],
-  'home.epreuves': [title()],
-  'home.galerie': [title()],
-  'home.benevoles': [title()],
+  'home.epreuves': [
+    title(),
+    { type: 'textarea', path: 'intro', label: 'Texte d’introduction', rows: 2 },
+    { type: 'raceLinks' },
+  ],
+  'home.galerie': [
+    title(),
+    {
+      type: 'list',
+      path: 'photos',
+      label: 'Photos',
+      item: { name: 'photo', feminine: true, title: 'alt' },
+      collapsed: true,
+      fields: [{ type: 'image', path: '', label: 'Photo', upload: 'image' }],
+    },
+  ],
+  'home.benevoles': [
+    title(),
+    { type: 'rich', path: 'text', label: 'Texte' },
+    { type: 'image', path: 'image', label: 'Image (facultative)', upload: 'image' },
+    buttonRow('button', 'Lien du formulaire', 'Ex. Google Forms. Vide : pas de bouton.'),
+  ],
   'home.partenaires': [title(), {
     type: 'list',
     path: 'items',
@@ -98,10 +147,16 @@ export const sectionForms: Record<string, FormField[]> = {
     collapsed: true,
     fields: [
       { type: 'text', path: 'name', label: 'Nom', help: 'Sert aussi de texte alternatif du logo.' },
+      { type: 'image', path: 'logo', label: 'Logo', upload: 'logo' },
       { type: 'url', path: 'url', label: 'Site du partenaire (facultatif)' },
     ],
   }],
-  'home.contact': [title()],
+  'home.contact': [
+    title(),
+    { type: 'textarea', path: 'text', label: 'Texte d’introduction', rows: 3 },
+    { type: 'note', text: 'L’adresse e-mail et les réseaux sociaux se modifient dans les paramètres généraux.', link: { label: 'Header, footer et paramètres', to: '/pages/elements-communs' } },
+  ],
+  // Infos pratiques (spec 10)
   'infos.page': [title('Titre de la page')],
   'infos.pratiques': [title()],
   'infos.faq': [title()],
@@ -119,20 +174,32 @@ export function formInputs(fields: FormField[], prefix = ''): FormInput[] {
   return fields.flatMap((field) => {
     if (field.type === 'row' || field.type === 'group') return formInputs(field.fields, prefix)
     if (field.type === 'list') return formInputs(field.fields, `${prefix}${field.path}.0.`)
-    return [{ ...field, path: `${prefix}${field.path}` }]
+    if (field.type === 'note' || field.type === 'raceLinks') return []
+    return [{ ...field, path: field.path ? `${prefix}${field.path}` : prefix.slice(0, -1) }]
   })
 }
 
 // Chemins des champs et des listes d'une section, pour y rattacher les erreurs.
 export function sectionPaths(fields: FormField[]): string[] {
-  return fields.flatMap(field => field.type === 'row' || field.type === 'group' ? sectionPaths(field.fields) : [field.path])
+  return fields.flatMap((field) => {
+    if (field.type === 'row' || field.type === 'group') return sectionPaths(field.fields)
+    if (field.type === 'note' || field.type === 'raceLinks') return []
+    return [field.path]
+  })
 }
 
+// Valeur à un chemin à points ; un chemin vide désigne l'objet lui-même (élément
+// de liste qui est une image).
 export function getAt(value: unknown, path: string): unknown {
+  if (!path) return value
   return path.split('.').reduce<unknown>((node, segment) => (node as Record<string, unknown> | undefined)?.[segment], value)
 }
 
 export function setAt(value: Record<string, unknown>, path: string, next: unknown): void {
+  if (!path) {
+    Object.assign(value, next)
+    return
+  }
   const segments = path.split('.')
   const last = segments.pop()!
   const parent = segments.reduce<Record<string, unknown>>((node, segment) => node[segment] as Record<string, unknown>, value)

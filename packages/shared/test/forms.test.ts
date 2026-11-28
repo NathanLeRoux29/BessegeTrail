@@ -49,6 +49,17 @@ describe('formulaires de l’éditeur', () => {
     expect(formInputs(fields).map(field => field.path)).toEqual(['a', 'b', 'c', 'items.0.d'])
     expect(sectionPaths(fields)).toEqual(['a', 'b', 'c', 'items'])
   })
+
+  it('les notes et la liste des épreuves ne sont pas des champs', () => {
+    const fields: FormField[] = [
+      { type: 'note', text: 'L’adresse se modifie ailleurs.' },
+      { type: 'raceLinks' },
+      { type: 'list', path: 'photos', label: 'Photos', item: { name: 'photo', feminine: true, title: 'alt' }, fields: [{ type: 'image', path: '', label: 'Photo', upload: 'image' }] },
+    ]
+
+    expect(formInputs(fields).map(field => field.path)).toEqual(['photos.0'])
+    expect(sectionPaths(fields)).toEqual(['photos'])
+  })
 })
 
 describe('contraintes des champs', () => {
@@ -116,6 +127,14 @@ describe('chemins des champs', () => {
     expect(getAt({ items: [{ name: 'A' }, { name: 'B' }] }, 'items.1.name')).toBe('B')
     setAt(block, 'cta.label', 'Je m’inscris')
     expect(block.cta.label).toBe('Je m’inscris')
+  })
+
+  it('un chemin vide désigne l’objet lui-même (élément de liste qui est une image)', () => {
+    const photo = { src: '', alt: 'Départ', width: 0, height: 0 }
+
+    expect(getAt(photo, '')).toBe(photo)
+    setAt(photo, '', { src: '/uploads/images/a-960.webp', alt: 'Départ', width: 1600, height: 1067 })
+    expect(photo).toEqual({ src: '/uploads/images/a-960.webp', alt: 'Départ', width: 1600, height: 1067 })
   })
 })
 

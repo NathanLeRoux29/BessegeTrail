@@ -159,7 +159,7 @@ const altError = computed(() => props.issues.find(issue => issue.path === 'alt')
       :id="`${id}-alt`"
       v-model="(model as { alt: string }).alt"
       :field="altField"
-      :constraints="fieldConstraints(blockKey, `${pathPrefix ?? ''}${field.path}.alt`)"
+      :constraints="fieldConstraints(blockKey, [`${pathPrefix ?? ''}${field.path}`.replace(/\.$/, ''), 'alt'].filter(Boolean).join('.'))"
       :error="altError"
     />
   </fieldset>

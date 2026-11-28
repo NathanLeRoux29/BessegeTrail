@@ -1,0 +1,107 @@
+import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+import { openEditorSession } from './session'
+
+// Formulaires de chaque page de l'éditeur (#56 à #60) : chaque section se
+// modifie, s'affiche dans l'aperçu et s'enregistre. Aucun brouillon n'est publié
+// (le site, testé en parallèle, garde le contenu de démonstration).
+test.describe.configure({ mode: 'serial' })
+
+let context: BrowserContext
+let page: Page
+
+test.beforeAll(async ({ browser }) => {
+  ({ context, page } = await openEditorSession(browser, 'formulaires'))
+})
+
+test.afterAll(() => context.close())
+
+const preview = () => page.frameLocator('iframe[title="Aperçu de la page avec les modifications en cours"]')
+const form = () => page.getByRole('region', { name: 'Formulaire' })
+// Déplie une section, sauf si elle l'est déjà (la première l'est à l'ouverture).
+async function open(section: string) {
+  const toggle = form().getByRole('button', { name: section, exact: true })
+  if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click()
+}
+const field = (label: string) => form().getByLabel(new RegExp(`^${label}`))
+
+async function leaveWithoutSaving() {
+  await page.goto('/')
+}
+
+test('accueil : chaque section se modifie et s’affiche dans l’aperçu', async () => {
+  await page.goto('/pages/accueil')
+  await expect(preview().locator('#accueil')).toBeVisible()
+
+  await open('Bannière')
+  await field('Sous-titre').fill('Courir au cœur des Cévennes, en 2027')
+  await expect(preview().locator('#accueil')).toContainText('Courir au cœur des Cévennes, en 2027')
+  await field('Texte du bouton').fill('Je m’inscris')
+  await expect(preview().locator('#accueil')).toContainText('Je m’inscris')
+  await form().getByRole('switch', { name: 'Afficher le compte à rebours' }).uncheck()
+  await expect(preview().locator('#accueil').getByText('Départ dans')).toHaveCount(0)
+  await expect(form().getByRole('group', { name: 'Image de fond' }).locator('img')).toHaveAttribute('src', /banniere/)
+
+  await open('Les épreuves')
+  await field('Texte d’introduction').fill('Du trail exigeant à la marche en famille.')
+  await expect(preview().locator('#epreuves')).toContainText('Du trail exigeant à la marche en famille.')
+
+  await open('Galerie')
+  await field('Titre').fill('En images')
+  await expect(preview().locator('#galerie h2')).toHaveText('En images')
+  await expect(form().getByRole('group', { name: /^Photos/ }).getByRole('listitem')).not.toHaveCount(0)
+
+  await open('Bénévoles')
+  await field('Titre').fill('Rejoignez-nous')
+  await field('Texte du bouton').fill('Je donne un coup de main')
+  await expect(preview().locator('#benevoles h2')).toHaveText('Rejoignez-nous')
+  await expect(preview().locator('#benevoles')).toContainText('Je donne un coup de main')
+
+  await open('Partenaires')
+  await field('Titre').fill('Merci à eux')
+  await expect(preview().locator('#partenaires h2')).toHaveText('Merci à eux')
+
+  await open('Contact')
+  await field('Titre').fill('Une question ?')
+  await expect(preview().locator('#contact h2')).toHaveText('Une question ?')
+  await expect(form().getByRole('link', { name: 'Header, footer et paramètres' })).toHaveAttribute('href', '/pages/elements-communs')
+
+  await page.getByRole('button', { name: 'Annuler les modifications' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Annuler les modifications' }).click()
+})
+
+test('accueil : l’interrupteur de visibilité n’existe que sur les sections masquables', async () => {
+  await page.goto('/pages/accueil')
+
+  await expect(form().getByRole('switch', { name: /: (Visible|Masquée)$/ })).toHaveCount(5)
+  for (const section of ['Présentation', 'Galerie', 'Bénévoles', 'Partenaires', 'Contact']) {
+    await expect(form().getByRole('switch', { name: new RegExp(`^${section} :`) })).toBeVisible()
+  }
+  await expect(form().getByRole('switch', { name: /^(Bannière|Les épreuves) :/ })).toHaveCount(0)
+})
+
+test('accueil : Les épreuves renvoient vers l’éditeur de chaque épreuve', async () => {
+  await page.goto('/pages/accueil')
+  await open('Les épreuves')
+  const links = form().getByRole('list').filter({ hasText: 'La Cévenole' }).getByRole('link')
+
+  await expect(links).toHaveCount(5)
+  await expect(links.first()).toContainText('La Cévenole · 40 km')
+  await expect(links.first()).toContainText('Visible')
+
+  await links.first().click()
+  await expect(page).toHaveURL(/\/pages\/epreuve-trail-40$/)
+})
+
+test('accueil : une modification s’enregistre en brouillon', async () => {
+  await page.goto('/pages/accueil')
+  await open('Bénévoles')
+  await field('Texte du bouton').fill('Je deviens bénévole !')
+
+  await page.getByRole('button', { name: 'Enregistrer le brouillon' }).click()
+  await expect(page.getByRole('status', { name: 'État de la page' })).toContainText('Modifications non publiées')
+
+  await page.reload()
+  await open('Bénévoles')
+  await expect(field('Texte du bouton')).toHaveValue('Je deviens bénévole !')
+  await leaveWithoutSaving()
+})

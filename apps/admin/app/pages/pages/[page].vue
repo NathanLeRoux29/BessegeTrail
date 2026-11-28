@@ -373,6 +373,8 @@ onBeforeUnmount(() => {
 
 .live-link {
   display: inline-flex;
+  flex: none;
+  white-space: nowrap;
   gap: 6px;
   align-items: center;
   min-height: 44px;
@@ -447,6 +449,8 @@ h2 { font-size: 1.05rem; }
 }
 
 .hint {
+  flex: 1;
+  min-width: 0;
   font-size: 0.8rem;
   color: color-mix(in srgb, var(--color-text) 80%, transparent);
 }

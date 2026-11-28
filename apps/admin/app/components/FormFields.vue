@@ -17,9 +17,10 @@ const props = defineProps<{
 
 const errorFor = (path: string) => props.issues.find(issue => issue.path === path)?.message
 // Erreurs des sous-champs d'un champ (texte alternatif d'une image).
-const fieldIssues = (path: string) => props.issues
-  .filter(issue => issue.path.startsWith(`${path}.`))
-  .map(issue => ({ ...issue, path: issue.path.slice(path.length + 1) }))
+// Un chemin vide (élément de liste qui est une image) garde toutes les erreurs.
+const fieldIssues = (path: string) => path
+  ? props.issues.filter(issue => issue.path.startsWith(`${path}.`)).map(issue => ({ ...issue, path: issue.path.slice(path.length + 1) }))
+  : props.issues
 </script>
 
 <template>
@@ -69,6 +70,17 @@ const fieldIssues = (path: string) => props.issues
       :id-prefix="idPrefix"
       :path-prefix="pathPrefix ?? ''"
     />
+    <p
+      v-else-if="field.type === 'note'"
+      class="note"
+    >
+      {{ field.text }}<template v-if="field.link">
+        <NuxtLink :to="field.link.to">
+          {{ field.link.label }}
+        </NuxtLink>
+      </template>
+    </p>
+    <FormRaceLinks v-else-if="field.type === 'raceLinks'" />
     <FormRichText
       v-else-if="field.type === 'rich'"
       :id="`${idPrefix}-${field.path}`"
@@ -79,7 +91,7 @@ const fieldIssues = (path: string) => props.issues
     />
     <FormUpload
       v-else-if="field.type === 'image' || field.type === 'file'"
-      :id="`${idPrefix}-${field.path}`"
+      :id="`${idPrefix}-${field.path || 'fichier'}`"
       :field="field"
       :block-key="blockKey"
       :issues="fieldIssues(field.path)"
@@ -104,6 +116,7 @@ const fieldIssues = (path: string) => props.issues
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0 12px;
+  align-items: start;
 }
 
 .group {
@@ -117,6 +130,23 @@ const fieldIssues = (path: string) => props.issues
   padding: 0 6px;
   font-size: 0.9rem;
   font-weight: 600;
+}
+
+.note {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  font-size: 0.84rem;
+  color: var(--color-info);
+  background: var(--color-info-bg);
+  border-radius: 8px;
+}
+
+.note a {
+  justify-self: start;
+  font-weight: 600;
+  color: inherit;
 }
 
 .group-help {
