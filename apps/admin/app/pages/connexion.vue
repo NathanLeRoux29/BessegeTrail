@@ -1,4 +1,5 @@
 <script setup lang="ts">
+definePageMeta({ layout: false })
 // Connexion d'un éditeur (AUT-05, AUT-06). Message d'échec identique que l'e-mail
 // existe ou non ; après 5 échecs, le serveur bloque 15 minutes.
 useHead({ title: 'Connexion · Back-office du Trail de Bessèges' })

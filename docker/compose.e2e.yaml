@@ -34,6 +34,8 @@ services:
     environment:
       # Secret de test (scellement des sessions), pour l'e2e uniquement.
       NUXT_APP_SECRET: secret-de-test-e2e-de-l-admin-assez-long-pour-sceller
+      # Lien « Voir le site » de la barre latérale.
+      NUXT_PUBLIC_SITE_URL: http://127.0.0.1:14000
     volumes:
       - data:/data
       - uploads:/uploads

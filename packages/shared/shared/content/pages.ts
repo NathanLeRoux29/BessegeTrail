@@ -15,8 +15,8 @@ export const editorPages: EditorPage[] = [
   { id: 'infos-pratiques', label: 'Infos pratiques', keys: ['infos.page', ...infosSectionKeys] },
   ...races.map(race => ({ id: `epreuve-${race.slug}`, label: race.name, keys: [`race.${race.slug}` as const] })),
   { id: 'mentions-legales', label: 'Mentions légales', keys: ['page.mentions-legales'] },
-  { id: 'confidentialite', label: 'Politique de confidentialité', keys: ['page.confidentialite'] },
-  { id: 'elements-communs', label: 'Éléments communs', keys: ['settings', 'header', 'footer'] },
+  { id: 'confidentialite', label: 'Confidentialité', keys: ['page.confidentialite'] },
+  { id: 'elements-communs', label: 'Header, footer et paramètres', keys: ['settings', 'header', 'footer'] },
 ]
 
 export function pageBlockKeys(page: string): BlockKey[] | null {

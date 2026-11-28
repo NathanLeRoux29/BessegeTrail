@@ -18,6 +18,10 @@ export default defineNuxtConfig({
     // AUT-07 : cookie scellé, HttpOnly, Secure, SameSite=Strict, 7 jours (prolongé
     // à chaque requête). Scellé avec le secret de l'app : NUXT_APP_SECRET
     // (32 caractères au moins), jamais versionné (AUT-18).
+    public: {
+      // Adresse du site public, pour « Voir le site » (NUXT_PUBLIC_SITE_URL).
+      siteUrl: '',
+    },
     session: {
       name: 'bessege-admin',
       maxAge: 60 * 60 * 24 * 7,

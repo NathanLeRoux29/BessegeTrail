@@ -9,7 +9,7 @@ import { demoContent } from '../../../packages/shared/shared/content/demo'
 import { prepareDatabase } from '../../../packages/shared/server/utils/database'
 import { loadDemoContent } from '../../../packages/shared/server/utils/demo'
 import { readBlock, saveDraft } from '../server/utils/blocks'
-import { cancelPage, publishPage, UnknownPageError } from '../server/utils/publish'
+import { cancelPage, pagesWithDrafts, publishPage, UnknownPageError } from '../server/utils/publish'
 import { createUser } from '../server/utils/users'
 
 const migrationsFolder = fileURLToPath(new URL('../../../packages/shared/server/database/migrations', import.meta.url))
@@ -91,5 +91,15 @@ describe('cancelPage', () => {
   it('une page inconnue est refusée', () => {
     expect(() => publishPage(path, 'inconnue', 1, at)).toThrow(UnknownPageError)
     expect(() => cancelPage(path, 'inconnue')).toThrow(UnknownPageError)
+  })
+})
+
+describe('pagesWithDrafts', () => {
+  it('EDI-24 : les pages qui ont des modifications non publiées sont signalées', () => {
+    expect(pagesWithDrafts(path)).toEqual([])
+    draftHome()
+    saveDraft(path, 'race.trail-40', { ...readBlock(path, 'race.trail-40').published as object, name: 'La Cévenole' }, readBlock(path, 'race.trail-40').revision, 1, at)
+
+    expect(pagesWithDrafts(path)).toEqual(['accueil', 'epreuve-trail-40'])
   })
 })

@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm'
 import { blockSchemas } from '../../../../packages/shared/shared/content/blocks'
-import { pageBlockKeys } from '../../../../packages/shared/shared/content/pages'
+import { editorPages, pageBlockKeys } from '../../../../packages/shared/shared/content/pages'
 import { blocks } from '../../../../packages/shared/server/database/schema'
 import { openWritableDatabase } from '../../../../packages/shared/server/utils/database'
 
@@ -61,4 +61,11 @@ export function cancelPage(path: string, page: string): string[] {
     }
     return drafts
   })
+}
+
+// Pages qui ont des modifications non publiées (pastille de la barre latérale),
+// dans l'ordre de l'éditeur.
+export function pagesWithDrafts(path: string): string[] {
+  const drafted = new Set(openWritableDatabase(path).select({ key: blocks.key }).from(blocks).where(isNotNull(blocks.draft)).all().map(({ key }) => key))
+  return editorPages.filter(page => page.keys.some(key => drafted.has(key))).map(page => page.id)
 }

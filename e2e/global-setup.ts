@@ -10,6 +10,7 @@ const compose = ['compose', '--file', 'docker/compose.e2e.yaml']
 export const editors = {
   deconnexion: { email: 'deconnexion-e2e@trail-besseges.fr', name: 'Camille' },
   compte: { email: 'compte-e2e@trail-besseges.fr', name: 'Dominique' },
+  navigation: { email: 'navigation-e2e@trail-besseges.fr', name: 'Sacha' },
 }
 
 export function temporaryPassword(key: keyof typeof editors): string {

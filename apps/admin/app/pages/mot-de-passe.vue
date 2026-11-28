@@ -1,4 +1,5 @@
 <script setup lang="ts">
+definePageMeta({ layout: false })
 // AUT-03 : première connexion avec un mot de passe temporaire, à remplacer avant
 // d'accéder au back-office.
 useHead({ title: 'Votre mot de passe · Back-office du Trail de Bessèges' })
