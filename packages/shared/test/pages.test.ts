@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { blockKeys } from '../shared/content/blocks'
-import { editorPages, pageBlockKeys } from '../shared/content/pages'
+import { blockKeys, blockSchemas } from '../shared/content/blocks'
+import { editorPages, pageBlockKeys, pageSections } from '../shared/content/pages'
 
 describe('pages et blocs', () => {
   it('CNT-09 : chaque page regroupe ses blocs (accueil, infos, épreuve, page légale, éléments communs)', () => {
@@ -19,5 +19,50 @@ describe('pages et blocs', () => {
 
   it('une page inconnue n’a pas de blocs', () => {
     expect(pageBlockKeys('inconnue')).toBeNull()
+  })
+})
+
+describe('sections de l’éditeur', () => {
+  it('EDI-02 : le formulaire liste les sections de la page dans l’ordre d’affichage', () => {
+    expect(pageSections('accueil')?.map(section => section.label)).toEqual(['Bannière', 'Présentation', 'Les épreuves', 'Galerie', 'Bénévoles', 'Partenaires', 'Contact'])
+    expect(pageSections('infos-pratiques')?.map(section => section.label)).toEqual(['En-tête de la page', 'Sur place', 'Questions fréquentes'])
+    expect(pageSections('epreuve-trail-20')?.map(section => section.label)).toEqual(['Informations générales', 'Parcours', 'Inscription et résultats'])
+    expect(pageSections('confidentialite')?.map(section => section.label)).toEqual(['Contenu'])
+    expect(pageSections('elements-communs')?.map(section => section.label)).toEqual(['Paramètres généraux', 'Header', 'Footer'])
+  })
+
+  it('EDI-02 : les sections couvrent les blocs de la page, dans leur ordre', () => {
+    for (const page of editorPages) {
+      expect([...new Set(page.sections.map(section => section.block))]).toEqual(page.keys)
+    }
+  })
+
+  it('EDI-12 : une section est masquable si son bloc a un champ « visible », une fois par bloc', () => {
+    for (const page of editorPages) {
+      for (const key of page.keys) {
+        const hideable = page.sections.filter(section => section.block === key && section.hideable)
+        expect(hideable.length, key).toBe('visible' in blockSchemas[key].shape ? 1 : 0)
+      }
+    }
+  })
+
+  it('les sections d’une page ont des identifiants distincts', () => {
+    for (const page of editorPages) {
+      expect(new Set(page.sections.map(section => section.id)).size).toBe(page.sections.length)
+    }
+  })
+
+  it('chaque page a sa catégorie, affichée au-dessus de son titre', () => {
+    expect(Object.fromEntries(editorPages.map(page => [page.id, page.kind]))).toMatchObject({
+      'accueil': 'Page',
+      'infos-pratiques': 'Page',
+      'epreuve-marche-solidaire': 'Épreuve',
+      'mentions-legales': 'Page légale',
+      'elements-communs': 'Éléments communs',
+    })
+  })
+
+  it('une page inconnue n’a pas de sections', () => {
+    expect(pageSections('inconnue')).toBeNull()
   })
 })

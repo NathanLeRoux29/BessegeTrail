@@ -2,23 +2,81 @@ import type { BlockKey } from './blocks'
 import { homeSectionKeys, infosSectionKeys } from './sections'
 import { races } from './site'
 
+// Section du formulaire de l'éditeur (EDI-02) : un panneau dépliable. Une épreuve
+// est un seul bloc, réparti en plusieurs sections.
+export interface EditorSection {
+  id: string
+  label: string
+  block: BlockKey
+  // Interrupteur « Visible / Masquée » (EDI-12) : sur la section qui porte le
+  // champ `visible` du bloc.
+  hideable: boolean
+}
+
 // Pages de l'éditeur (CNT-09) : chacune regroupe ses blocs, publiés ou annulés
 // ensemble. Chaque bloc appartient à une seule page.
 export interface EditorPage {
   id: string
   label: string
+  kind: 'Page' | 'Épreuve' | 'Page légale' | 'Éléments communs'
   keys: BlockKey[]
+  sections: EditorSection[]
+}
+
+const homeLabels: Record<typeof homeSectionKeys[number], string> = {
+  'home.presentation': 'Présentation',
+  'home.epreuves': 'Les épreuves',
+  'home.galerie': 'Galerie',
+  'home.benevoles': 'Bénévoles',
+  'home.partenaires': 'Partenaires',
+  'home.contact': 'Contact',
+}
+
+const infosLabels: Record<typeof infosSectionKeys[number], string> = {
+  'infos.pratiques': 'Sur place',
+  'infos.faq': 'Questions fréquentes',
+}
+
+// Sections dans l'ordre d'affichage de la page ; les blocs de la page s'en
+// déduisent.
+function page(id: string, label: string, kind: EditorPage['kind'], sections: EditorSection[]): EditorPage {
+  return { id, label, kind, keys: [...new Set(sections.map(section => section.block))], sections }
+}
+
+function section(block: BlockKey, label: string, hideable = false, id: string = block): EditorSection {
+  return { id, label, block, hideable }
 }
 
 export const editorPages: EditorPage[] = [
-  { id: 'accueil', label: 'Accueil', keys: ['home.hero', ...homeSectionKeys] },
-  { id: 'infos-pratiques', label: 'Infos pratiques', keys: ['infos.page', ...infosSectionKeys] },
-  ...races.map(race => ({ id: `epreuve-${race.slug}`, label: race.name, keys: [`race.${race.slug}` as const] })),
-  { id: 'mentions-legales', label: 'Mentions légales', keys: ['page.mentions-legales'] },
-  { id: 'confidentialite', label: 'Confidentialité', keys: ['page.confidentialite'] },
-  { id: 'elements-communs', label: 'Header, footer et paramètres', keys: ['settings', 'header', 'footer'] },
+  page('accueil', 'Accueil', 'Page', [
+    section('home.hero', 'Bannière'),
+    ...homeSectionKeys.map(key => section(key, homeLabels[key], key !== 'home.epreuves')),
+  ]),
+  page('infos-pratiques', 'Infos pratiques', 'Page', [
+    section('infos.page', 'En-tête de la page'),
+    ...infosSectionKeys.map(key => section(key, infosLabels[key], true)),
+  ]),
+  ...races.map(({ slug, name }) => {
+    const key = `race.${slug}` as const
+    return page(`epreuve-${slug}`, name, 'Épreuve', [
+      section(key, 'Informations générales', true, 'general'),
+      section(key, 'Parcours', false, 'parcours'),
+      section(key, 'Inscription et résultats', false, 'liens'),
+    ])
+  }),
+  page('mentions-legales', 'Mentions légales', 'Page légale', [section('page.mentions-legales', 'Contenu')]),
+  page('confidentialite', 'Confidentialité', 'Page légale', [section('page.confidentialite', 'Contenu')]),
+  page('elements-communs', 'Header, footer et paramètres', 'Éléments communs', [
+    section('settings', 'Paramètres généraux'),
+    section('header', 'Header'),
+    section('footer', 'Footer'),
+  ]),
 ]
 
-export function pageBlockKeys(page: string): BlockKey[] | null {
-  return editorPages.find(candidate => candidate.id === page)?.keys ?? null
+export function pageBlockKeys(id: string): BlockKey[] | null {
+  return editorPages.find(candidate => candidate.id === id)?.keys ?? null
+}
+
+export function pageSections(id: string): EditorSection[] | null {
+  return editorPages.find(candidate => candidate.id === id)?.sections ?? null
 }

@@ -1,7 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { expectNoSeriousViolations } from '../axe'
-import { editors, temporaryPassword } from '../global-setup'
 import { editorPages } from './pages'
+import { openEditorSession } from './session'
 
 // Une session pour tout le fichier : connexion et premier mot de passe une fois.
 test.describe.configure({ mode: 'serial' })
@@ -10,18 +10,7 @@ let context: BrowserContext
 let page: Page
 
 test.beforeAll(async ({ browser }) => {
-  // Contexte explicite : axe-core refuse les pages de browser.newPage().
-  context = await browser.newContext({ baseURL: 'http://127.0.0.1:14001' })
-  page = await context.newPage()
-  await page.goto('/connexion')
-  await page.getByLabel('Adresse e-mail').fill(editors.navigation.email)
-  await page.getByLabel('Mot de passe', { exact: true }).fill(temporaryPassword('navigation'))
-  await page.getByRole('button', { name: 'Se connecter' }).click()
-  await page.getByLabel('Mot de passe actuel').fill(temporaryPassword('navigation'))
-  await page.getByLabel('Nouveau mot de passe', { exact: true }).fill('mot de passe de navigation')
-  await page.getByLabel('Confirmer le nouveau mot de passe').fill('mot de passe de navigation')
-  await page.getByRole('button', { name: 'Enregistrer le mot de passe' }).click()
-  await expect(page).toHaveURL(/\/$/)
+  ({ context, page } = await openEditorSession(browser, 'navigation'))
 })
 
 test.afterAll(() => context.close())

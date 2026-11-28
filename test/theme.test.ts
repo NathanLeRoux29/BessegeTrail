@@ -23,8 +23,9 @@ const palette = {
   '--color-info-bg': '#E5EEFB',
 }
 
-// Couleur écrite en dur : hexadécimal, ou fonction rgb(), rgba(), hsl(), hsla().
-const hardCodedColor = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?)\(/i
+// Couleur écrite en dur : hexadécimal, fonction rgb(), rgba(), hsl(), hsla(), ou
+// couleur nommée courante (white, black).
+const hardCodedColor = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?)\(|(?<![-\w])(?:white|black)(?![-\w])/i
 
 // Parties d'un fichier qui portent du style : le fichier entier pour un .css,
 // les blocs <style> et les attributs style d'un .vue.
@@ -65,6 +66,11 @@ describe('jetons de couleur', () => {
     expect(findHardCodedColors('a.vue', '<style scoped>.a { box-shadow: 0 0 4px rgba(0, 0, 0, .3); }</style>')).toEqual(['rgba('])
     expect(findHardCodedColors('a.vue', '<template><p style="color: hsl(20 90% 50%)">x</p></template>')).toEqual(['hsl('])
     expect(findHardCodedColors('a.vue', '<template><p>Issue #123</p></template>')).toEqual([])
+  })
+
+  it('THM-01 : le détecteur repère une couleur nommée, mais pas white-space', () => {
+    expect(findHardCodedColors('a.css', '.a { background: white; color: color-mix(in srgb, black 10%, transparent); }')).toEqual(['white', 'black'])
+    expect(findHardCodedColors('a.css', '.a { white-space: nowrap; }')).toEqual([])
   })
 
   it('THM-01 : aucune couleur en dur dans les styles hors du fichier de jetons', () => {
