@@ -11,13 +11,24 @@ allowBuilds:
 
 # Versions partagées par tous les paquets : `"nuxt": "catalog:"` dans un package.json.
 catalog:
-  nuxt: ^4.6.2
-  vue: ^3.5.44
-  vue-router: ^5.4.0
+  nuxt: ^4.7.0
+  vue: ^3.5.46
+  vue-router: ^5.5.3
   typescript: ~6.0.3
-  vue-tsc: ^3.3.13
-  vitest: ^5.1.0
-  '@vitest/coverage-v8': ^5.1.0
-  '@nuxt/test-utils': ^4.3.4
-  '@types/node': ^24.0.0
+  vue-tsc: ^3.3.14
+  vitest: ^5.1.2
+  '@vitest/coverage-v8': ^5.1.2
+  '@nuxt/test-utils': ^4.4.0
+  '@types/node': ^24.19.4
   drizzle-orm: ^0.45.4
+
+# Versions corrigées imposées à des dépendances transitives de l'outillage (alertes
+# Dependabot) ; aucune n'est dans les images de production. À retirer quand les
+# paquets qui les tirent seront à jour.
+overrides:
+  # drizzle-kit (via @esbuild-kit) : faille du serveur de développement d'esbuild.
+  'esbuild@<0.25.0': ^0.25.0
+  # ESLint (@eslint/config-array) : déni de service par motifs.
+  'minimatch@>=7.0.0 <11.0.1': ^11.0.1
+  # @vue/test-utils (js-beautify) : contournement de l'annulation.
+  'glob@>=9.0.0 <14.0.2': ^14.0.2

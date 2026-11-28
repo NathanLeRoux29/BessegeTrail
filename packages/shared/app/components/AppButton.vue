@@ -14,17 +14,30 @@ export function isButtonVariant(value: unknown): value is ButtonVariant {
 </script>
 
 <script setup lang="ts">
-defineProps({
+const props = defineProps({
   variant: { type: String as PropType<ButtonVariant>, default: 'primary', validator: isButtonVariant },
   // Destination : rend un lien. Sans destination : un bouton.
   to: { type: [String, Object] as PropType<NuxtLinkProps['to']>, default: undefined },
+  // Lien hors du routeur (fichier à télécharger…) : un <a> simple.
+  external: { type: Boolean, default: false },
   type: { type: String as PropType<'button' | 'submit'>, default: 'button' },
 })
+
+// Un autre site ou un fichier est un lien simple : NuxtLink intercepte le clic et
+// ferait perdre, par exemple, le nom de fichier de l'attribut download.
+const href = computed(() => typeof props.to === 'string' && (props.external || /^(https?|mailto):/.test(props.to)) ? props.to : undefined)
 </script>
 
 <template>
+  <a
+    v-if="href"
+    :href="href"
+    :class="['button', `button--${variant}`]"
+  >
+    <slot />
+  </a>
   <NuxtLink
-    v-if="to"
+    v-else-if="to"
     :to="to"
     :class="['button', `button--${variant}`]"
   >
