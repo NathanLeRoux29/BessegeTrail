@@ -2,10 +2,9 @@ import type { MaybeRefOrGetter } from 'vue'
 import type { PageSeo } from '#bessege/content/seo'
 
 // Titre, description, Open Graph et URL canonique d'une page (SOC-21, SOC-22).
-// Les adresses absolues partent de NUXT_PUBLIC_SITE_URL (domaine de production),
-// à défaut de l'adresse de la requête.
+// Les adresses absolues partent du domaine public (useSiteOrigin).
 export function usePageSeo(seo: MaybeRefOrGetter<PageSeo | null | undefined>) {
-  const origin = (useRuntimeConfig().public.siteUrl || useRequestURL().origin).replace(/\/$/, '')
+  const origin = useSiteOrigin()
   const route = useRoute()
   const pageUrl = computed(() => `${origin}${route.path}`)
   const value = computed(() => toValue(seo))

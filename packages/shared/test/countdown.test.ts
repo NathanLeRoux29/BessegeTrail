@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countdown, startInstant } from '../shared/content/countdown'
+import { countdown, parisIsoDate, startInstant } from '../shared/content/countdown'
 
 describe('countdown', () => {
   it('ACC-07 : jours, heures et minutes restants jusqu’au départ', () => {
@@ -21,5 +21,12 @@ describe('countdown', () => {
   it('ACC-10 : une fois l’heure de départ atteinte, il n’y a plus de compte à rebours', () => {
     expect(countdown('2027-04-17T07:30', new Date('2027-04-17T05:30:00Z'))).toBeNull()
     expect(countdown('2027-04-17T07:30', new Date('2027-05-01T00:00:00Z'))).toBeNull()
+  })
+})
+
+describe('parisIsoDate', () => {
+  it('SOC-24 : la date de départ en ISO 8601 avec le décalage de Paris', () => {
+    expect(parisIsoDate('2027-04-17T07:30')).toBe('2027-04-17T07:30:00+02:00')
+    expect(parisIsoDate('2027-01-10T09:00')).toBe('2027-01-10T09:00:00+01:00')
   })
 })

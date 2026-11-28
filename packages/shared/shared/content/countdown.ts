@@ -41,3 +41,13 @@ export function countdown(startDate: string, now: Date): Countdown | null {
     minutes: remaining % 60,
   }
 }
+
+// Date de départ en ISO 8601 avec le décalage de Paris à cette date
+// (« 2027-04-17T07:30:00+02:00 »), pour les données structurées (SOC-24).
+export function parisIsoDate(startDate: string): string {
+  const offsetMinutes = (Date.parse(`${startDate}Z`) - startInstant(startDate).getTime()) / 60_000
+  const sign = offsetMinutes < 0 ? '-' : '+'
+  const hours = String(Math.floor(Math.abs(offsetMinutes) / 60)).padStart(2, '0')
+  const minutes = String(Math.abs(offsetMinutes) % 60).padStart(2, '0')
+  return `${startDate}:00${sign}${hours}:${minutes}`
+}

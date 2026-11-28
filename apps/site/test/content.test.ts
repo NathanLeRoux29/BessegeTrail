@@ -128,4 +128,20 @@ describe('site avec une base', async () => {
     expect(response.headers.get('content-type')).toContain('text/plain')
     expect(await response.text()).toContain('Sitemap: https://trail-besseges.fr/sitemap.xml')
   })
+
+  // Données JSON-LD d'une page, par type.
+  async function jsonLd(path: string) {
+    const html = await $fetch<string>(path)
+    return [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([^<]*)<\/script>/g)].map(match => JSON.parse(match[1]!))
+  }
+
+  it('SOC-24 : l’accueil contient le SportsEvent de l’événement', async () => {
+    expect((await jsonLd('/')).map(data => data['@type'])).toContain('SportsEvent')
+  })
+
+  it('EPR-13 : une page d’épreuve contient son SportsEvent, rattaché à l’événement', async () => {
+    const race = (await jsonLd('/epreuves/trail-40')).find(data => data['@type'] === 'SportsEvent')
+
+    expect(race?.superEvent).toMatchObject({ '@type': 'SportsEvent', 'url': 'https://trail-besseges.fr/' })
+  })
 })
