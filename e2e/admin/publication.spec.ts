@@ -20,7 +20,8 @@ const siteTitle = async () => {
   await site.goto('http://127.0.0.1:14000/confidentialite')
   return site.locator('h1').textContent()
 }
-const status = () => page.getByRole('status').filter({ hasText: /Publié|Modifications/ })
+const status = () => page.getByRole('status', { name: 'État de la page' })
+const messages = () => page.getByRole('region', { name: 'Messages' })
 const title = () => page.getByRole('region', { name: 'Formulaire' }).getByLabel(/^Titre/)
 
 test('EDI-17 : la page affiche son état, « Publié », et sa dernière action', async () => {
@@ -39,6 +40,7 @@ test('EDI-18 : « Enregistrer » crée un brouillon, invisible sur le site', asy
 
   await page.getByRole('button', { name: 'Enregistrer le brouillon' }).click()
 
+  await expect(messages()).toContainText('Brouillon enregistré. Il n’est pas encore visible sur le site.')
   await expect(status()).toContainText('Modifications non publiées')
   await expect(status()).toContainText(/Brouillon enregistré par Lou aujourd’hui à \d+ h \d\d/)
   await expect(page.getByRole('link', { name: 'Confidentialité (modifications non publiées)' })).toBeVisible()
@@ -62,6 +64,7 @@ test('EDI-19 : « Publier » enregistre, demande confirmation, puis rend la page
   await page.getByRole('button', { name: 'Publier' }).click()
   await page.getByRole('dialog', { name: 'Publier cette page ?' }).getByRole('button', { name: 'Publier' }).click()
 
+  await expect(messages()).toContainText('Page publiée : les modifications sont en ligne.')
   await expect(status()).toContainText('Publié')
   await expect(status()).toContainText(/Publié par Lou aujourd’hui à \d+ h \d\d/)
   await expect(page.getByRole('link', { name: 'Confidentialité', exact: true })).toBeVisible()
@@ -79,6 +82,7 @@ test('EDI-20 : « Annuler les modifications » demande confirmation et rétablit
   await expect(dialog).toContainText('version en ligne')
   await dialog.getByRole('button', { name: 'Annuler les modifications' }).click()
 
+  await expect(messages()).toContainText('Modifications annulées : la version en ligne est rétablie.')
   await expect(title()).toHaveValue('Vos données')
   await expect(status()).toContainText('Publié')
   await page.reload()
@@ -105,4 +109,64 @@ test('EDI-11 : avec des erreurs, rien n’est enregistré et la section fautive 
   await expect(page.getByRole('alert')).toContainText('1 erreur à corriger avant d’enregistrer')
   await expect(title()).toBeFocused()
   await expect(status()).toContainText('Modifications non enregistrées')
+})
+
+test('EDI-22 : un échec de l’enregistrement affiche un message d’erreur', async () => {
+  await page.goto('/pages/confidentialite')
+  await title().fill('Panne du serveur')
+  await page.route('**/api/blocks/page.confidentialite', route => route.request().method() === 'PUT'
+    ? route.fulfill({ status: 500, json: { message: 'Erreur interne' } })
+    : route.continue())
+
+  await page.getByRole('button', { name: 'Enregistrer le brouillon' }).click()
+
+  await expect(messages().getByRole('alert')).toContainText('L’enregistrement a échoué. Réessayez.')
+  await expect(status()).toContainText('Modifications non enregistrées')
+  await page.unroute('**/api/blocks/page.confidentialite')
+  await messages().getByRole('button', { name: 'Fermer le message' }).first().click()
+  await expect(messages().getByRole('alert')).toHaveCount(0)
+})
+
+test('EDI-21 : quitter la page avec des saisies non enregistrées demande confirmation', async () => {
+  await page.goto('/pages/confidentialite')
+  await title().fill('Saisie à ne pas perdre')
+  const nav = page.getByRole('navigation', { name: 'Back-office' })
+
+  await nav.getByRole('link', { name: 'Mentions légales' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Quitter sans enregistrer ?' })
+  await dialog.getByRole('button', { name: 'Rester sur la page' }).click()
+  await expect(page).toHaveURL(/\/pages\/confidentialite$/)
+  await expect(title()).toHaveValue('Saisie à ne pas perdre')
+
+  await nav.getByRole('link', { name: 'Mentions légales' }).click()
+  await page.getByRole('dialog', { name: 'Quitter sans enregistrer ?' }).getByRole('button', { name: 'Quitter la page' }).click()
+  await expect(page).toHaveURL(/\/pages\/mentions-legales$/)
+})
+
+test('EDI-21 : sans saisie en cours, on quitte la page sans question', async () => {
+  await page.goto('/pages/confidentialite')
+
+  await page.getByRole('navigation', { name: 'Back-office' }).getByRole('link', { name: 'Mentions légales' }).click()
+
+  await expect(page).toHaveURL(/\/pages\/mentions-legales$/)
+})
+
+test('EDI-21 : fermer l’onglet avec des saisies non enregistrées demande confirmation', async () => {
+  const tab = await context.newPage()
+  await tab.goto('/pages/confidentialite')
+  await tab.getByRole('region', { name: 'Formulaire' }).getByLabel(/^Titre/).click()
+  await tab.keyboard.type(' !')
+  const dialog = tab.waitForEvent('dialog')
+
+  await tab.close({ runBeforeUnload: true })
+
+  expect((await dialog).type()).toBe('beforeunload')
+  await (await dialog).accept()
+})
+
+test('EDI-23 : « Voir la page en ligne » ouvre la version publiée dans un nouvel onglet', async () => {
+  await page.goto('/pages/confidentialite')
+
+  await expect(page.getByRole('link', { name: 'Voir la page en ligne (nouvel onglet)' })).toHaveAttribute('href', 'http://127.0.0.1:14000/confidentialite')
+  await expect(page.getByRole('link', { name: 'Voir la page en ligne (nouvel onglet)' })).toHaveAttribute('target', '_blank')
 })

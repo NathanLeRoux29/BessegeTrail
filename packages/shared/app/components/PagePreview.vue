@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { PublishedContent } from '#bessege/content/blocks'
+import { editorPages } from '#bessege/content/pages'
 import { adjacentRaces } from '#bessege/content/races'
 import { races, type RaceSlug } from '#bessege/content/site'
 
@@ -15,11 +16,7 @@ const props = defineProps<{
 const raceSlug = computed(() => races.find(race => `epreuve-${race.slug}` === props.page)?.slug as RaceSlug | undefined)
 const race = computed(() => raceSlug.value && { ...props.content[`race.${raceSlug.value}`], slug: raceSlug.value })
 const adjacent = computed(() => raceSlug.value ? adjacentRaces(props.content, raceSlug.value) : { previous: null, next: null })
-const path = computed(() => {
-  if (raceSlug.value) return `/epreuves/${raceSlug.value}`
-  if (['infos-pratiques', 'mentions-legales', 'confidentialite'].includes(props.page)) return `/${props.page}`
-  return '/'
-})
+const path = computed(() => editorPages.find(candidate => candidate.id === props.page)?.path ?? '/')
 </script>
 
 <template>

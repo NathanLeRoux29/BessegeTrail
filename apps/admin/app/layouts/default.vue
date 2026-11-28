@@ -5,6 +5,7 @@
       <slot />
     </main>
     <ConfirmDialog />
+    <AppToasts />
   </div>
 </template>
 

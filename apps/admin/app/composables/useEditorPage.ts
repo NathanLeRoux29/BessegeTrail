@@ -55,7 +55,7 @@ export async function useEditorPage(page: EditorPage) {
   }
 
   const busy = ref(false)
-  const failure = ref('')
+  const { notify } = useToasts()
 
   // Relit les blocs après une action, puis la copie de travail : celle du
   // serveur fait foi (texte assaini, révisions à jour).
@@ -65,16 +65,19 @@ export async function useEditorPage(page: EditorPage) {
     await refreshNuxtData('pages-status')
   }
 
-  async function run(action: () => Promise<unknown>, message: string): Promise<boolean> {
+  // EDI-22 : un message de succès ou d'erreur après chaque action. Une erreur
+  // prévue par le serveur (conflit, contenu refusé) donne son propre message.
+  async function run(action: () => Promise<unknown>, success: string, failure: string): Promise<boolean> {
     busy.value = true
-    failure.value = ''
     try {
       await action()
       await refresh()
+      notify(success)
       return true
     }
     catch (error) {
-      failure.value = (error as { data?: { message?: string } }).data?.message ?? message
+      const { statusCode, data } = error as { statusCode?: number, data?: { message?: string } }
+      notify(statusCode && statusCode < 500 && data?.message ? data.message : failure, 'error')
       return false
     }
     finally {
@@ -92,7 +95,7 @@ export async function useEditorPage(page: EditorPage) {
   }
 
   function save() {
-    return run(saveChanges, 'L’enregistrement a échoué. Réessayez.')
+    return run(saveChanges, 'Brouillon enregistré. Il n’est pas encore visible sur le site.', 'L’enregistrement a échoué. Réessayez.')
   }
 
   // EDI-19 : enregistre les saisies en cours, puis publie la page entière.
@@ -100,15 +103,15 @@ export async function useEditorPage(page: EditorPage) {
     return run(async () => {
       await saveChanges()
       await $fetch(`/api/pages/${page.id}/publish`, { method: 'POST' })
-    }, 'La publication a échoué. Réessayez.')
+    }, 'Page publiée : les modifications sont en ligne.', 'La publication a échoué. Réessayez.')
   }
 
   // EDI-20 : supprime les brouillons de la page ; la version en ligne revient.
   function cancel() {
     return run(async () => {
       if (hasDraft.value) await $fetch(`/api/pages/${page.id}/drafts`, { method: 'DELETE' })
-    }, 'L’annulation a échoué. Réessayez.')
+    }, 'Modifications annulées : la version en ligne est rétablie.', 'L’annulation a échoué. Réessayez.')
   }
 
-  return { working, issues, errorCount, sectionErrors, unsaved, hasDraft, status, busy, failure, save, publish, cancel }
+  return { working, issues, errorCount, sectionErrors, unsaved, hasDraft, status, busy, save, publish, cancel }
 }

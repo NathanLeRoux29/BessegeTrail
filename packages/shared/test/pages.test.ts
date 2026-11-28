@@ -68,6 +68,21 @@ describe('sections de l’éditeur', () => {
     }
   })
 
+  it('EDI-23 : chaque page a son adresse sur le site public', () => {
+    expect(Object.fromEntries(editorPages.map(page => [page.id, page.path]))).toEqual({
+      'accueil': '/',
+      'infos-pratiques': '/infos-pratiques',
+      'epreuve-trail-40': '/epreuves/trail-40',
+      'epreuve-trail-20': '/epreuves/trail-20',
+      'epreuve-trail-13': '/epreuves/trail-13',
+      'epreuve-randonnee': '/epreuves/randonnee',
+      'epreuve-marche-solidaire': '/epreuves/marche-solidaire',
+      'mentions-legales': '/mentions-legales',
+      'confidentialite': '/confidentialite',
+      'elements-communs': '/',
+    })
+  })
+
   it('une page inconnue n’a pas de sections', () => {
     expect(pageSections('inconnue')).toBeNull()
   })

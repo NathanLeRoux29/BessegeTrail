@@ -13,14 +13,35 @@ const page = editorPages.find(candidate => candidate.id === route.params.page)
 if (!page) throw createError({ statusCode: 404, statusMessage: 'Page inconnue', fatal: true })
 useHead({ title: `${page.label} · Back-office du Trail de Bessèges` })
 
-const { working, issues, errorCount, sectionErrors, unsaved, hasDraft, status, busy, failure, save, publish, cancel } = await useEditorPage(page)
+const { working, issues, errorCount, sectionErrors, unsaved, hasDraft, status, busy, save, publish, cancel } = await useEditorPage(page)
 const { confirm } = useConfirm()
+const { notify } = useToasts()
+const siteUrl = useRuntimeConfig().public.siteUrl.replace(/\/$/, '')
+
+// EDI-21 : quitter avec des saisies non enregistrées demande confirmation, dans
+// le back-office (autre page, même éditeur) comme en fermant l'onglet.
+async function confirmLeave() {
+  if (!unsaved.value) return true
+  return confirm({
+    title: 'Quitter sans enregistrer ?',
+    text: 'Vos saisies non enregistrées seront perdues.',
+    confirm: 'Quitter la page',
+    cancel: 'Rester sur la page',
+  })
+}
+onBeforeRouteLeave(confirmLeave)
+onBeforeRouteUpdate(confirmLeave)
+function onBeforeUnload(event: BeforeUnloadEvent) {
+  if (!unsaved.value) return
+  event.preventDefault()
+  event.returnValue = ''
+}
 
 // EDI-11 : avec des erreurs, rien n'est enregistré ; la première section fautive
 // s'ouvre et son premier champ invalide prend le focus.
 async function checkErrors(): Promise<boolean> {
   if (!errorCount.value) return true
-  failure.value = `${errorCount.value} erreur${errorCount.value > 1 ? 's' : ''} à corriger avant d’enregistrer.`
+  notify(`${errorCount.value} erreur${errorCount.value > 1 ? 's' : ''} à corriger avant d’enregistrer.`, 'error')
   const section = page!.sections.find(candidate => sectionErrors(candidate) > 0)
   if (section && openSection.value !== section.id) {
     openSection.value = section.id
@@ -110,6 +131,7 @@ const frameStyle = computed(() => {
 })
 
 onMounted(() => {
+  window.addEventListener('beforeunload', onBeforeUnload)
   window.addEventListener('message', onMessage)
   sendPreview()
   sendFocus(false)
@@ -120,6 +142,7 @@ onMounted(() => {
   observer.observe(stage.value!)
 })
 onBeforeUnmount(() => {
+  window.removeEventListener('beforeunload', onBeforeUnload)
   window.removeEventListener('message', onMessage)
   observer?.disconnect()
 })
@@ -135,6 +158,7 @@ onBeforeUnmount(() => {
         <div
           class="status"
           role="status"
+          aria-label="État de la page"
         >
           <span :class="['badge', `badge--${status.tone}`]">{{ status.label }}</span>
           <span class="status-detail">{{ status.detail }}</span>
@@ -165,13 +189,6 @@ onBeforeUnmount(() => {
           Publier
         </AppButton>
       </div>
-      <p
-        v-if="failure"
-        class="failure"
-        role="alert"
-      >
-        {{ failure }}
-      </p>
     </header>
 
     <div class="editor-body">
@@ -201,6 +218,14 @@ onBeforeUnmount(() => {
             </button>
           </div>
           <span class="hint">Cliquez sur une partie de l’aperçu pour la modifier.</span>
+          <!-- EDI-23 : la version publiée, dans un nouvel onglet. -->
+          <a
+            v-if="siteUrl"
+            class="live-link"
+            :href="`${siteUrl}${page!.path}`"
+            target="_blank"
+            rel="noopener"
+          ><AdminIcon name="external" />Voir la page en ligne<span class="visually-hidden"> (nouvel onglet)</span></a>
         </div>
         <div
           ref="stage"
@@ -346,15 +371,25 @@ onBeforeUnmount(() => {
   opacity: 0.45;
 }
 
-.failure {
-  grid-column: 1 / -1;
-  margin: 0;
-  padding: 10px 12px;
-  font-size: 0.88rem;
+.live-link {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 12px;
+  font-size: 0.86rem;
   font-weight: 600;
-  color: var(--color-danger);
-  background: var(--color-danger-bg);
+  color: var(--color-text);
+  text-decoration: none;
+  background: var(--color-background);
+  border: 1px solid var(--admin-border);
   border-radius: 8px;
+}
+
+.live-link :deep(.admin-icon) {
+  width: 15px;
+  height: 15px;
 }
 
 .kind {

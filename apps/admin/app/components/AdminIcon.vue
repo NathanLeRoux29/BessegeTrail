@@ -18,6 +18,9 @@ const paths = {
   up: 'm6 15 6-6 6 6',
   down: 'm6 9 6 6 6-6',
   trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
+  check: 'm5 12 5 5L20 7',
+  close: 'M6 6l12 12M18 6 6 18',
+  alert: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 8v5M12 16.5v.5',
   chevron: 'm9 6 6 6-6 6',
   logout: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',
 }
