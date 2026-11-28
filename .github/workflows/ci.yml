@@ -132,4 +132,5 @@ jobs:
         with:
           name: rapport-lighthouse
           path: .lighthouseci/
+          include-hidden-files: true
           retention-days: 14

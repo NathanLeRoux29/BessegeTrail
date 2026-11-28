@@ -77,7 +77,10 @@ describe('workflow de CI', () => {
 
     expect([job?.needs].flat()).toContain('build')
     expect(job?.steps?.some(step => step.run?.includes('lhci autorun'))).toBe(true)
-    expect(job?.steps?.find(step => step.uses?.startsWith('actions/upload-artifact@'))?.with?.path).toBe('.lighthouseci/')
+    const upload = job?.steps?.find(step => step.uses?.startsWith('actions/upload-artifact@'))
+    expect(upload?.with?.path).toBe('.lighthouseci/')
+    // Dossier caché : ignoré par upload-artifact sans cette option.
+    expect(upload?.with?.['include-hidden-files']).toBe(true)
   })
 
   it('DEP-06 : les tests de bout en bout tournent sur les images construites par build', () => {
