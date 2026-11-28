@@ -18,9 +18,19 @@ describe('PagePreview', () => {
   })
 
   it('EDI-04 : l’aperçu d’une épreuve rend sa page, même masquée', async () => {
-    const wrapper = await mountPreview('epreuve-trail-13', { 'race.trail-13': { name: 'La Petite Cèze', visible: false } })
+    const content = contentWith(['race.trail-13'], { 'race.trail-13': { name: 'La Petite Cèze' } })
+    const wrapper = await mountSuspended(PagePreview, { props: { page: 'epreuve-trail-13', content } })
 
     expect(wrapper.get('h1').text()).toBe('La Petite Cèze')
+  })
+
+  it('EDI-12 : une épreuve masquée est signalée en haut de son aperçu', async () => {
+    const hidden = await mountSuspended(PagePreview, { props: { page: 'epreuve-trail-13', content: contentWith(['race.trail-13']) } })
+    const shown = await mountPreview('epreuve-trail-13')
+
+    expect(hidden.get('.preview-notice').text()).toContain('Épreuve masquée')
+    expect(hidden.get('.preview-notice').text()).toContain('cartes de l’accueil')
+    expect(shown.find('.preview-notice').exists()).toBe(false)
   })
 
   it('EDI-04 : l’aperçu des infos pratiques et des pages légales', async () => {

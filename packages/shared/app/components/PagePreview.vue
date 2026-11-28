@@ -24,6 +24,13 @@ const path = computed(() => editorPages.find(candidate => candidate.id === props
     :content="content"
     :current-path="path"
   >
+    <!-- EDI-12 : sur le site, une épreuve masquée n'a ni page ni carte. -->
+    <p
+      v-if="race && !race.visible"
+      class="preview-notice"
+    >
+      Épreuve masquée : sa page n’est pas accessible sur le site et elle n’apparaît pas dans les cartes de l’accueil.
+    </p>
     <RacePage
       v-if="race"
       :race="race"
@@ -49,3 +56,15 @@ const path = computed(() => editorPages.find(candidate => candidate.id === props
     />
   </SiteFrame>
 </template>
+
+<style scoped>
+/* Avertissement propre à l'aperçu du back-office (couleurs d'état réservées). */
+.preview-notice {
+  margin: 0;
+  padding: 14px 20px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--color-warn);
+  background: var(--color-warn-bg);
+}
+</style>

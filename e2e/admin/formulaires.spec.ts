@@ -160,3 +160,52 @@ test('infos pratiques : Sur place et la FAQ ont un interrupteur ; masquer la FAQ
   await expect(preview().locator('#faq')).toHaveCount(0)
   await leaveWithoutSaving()
 })
+
+test('épreuve : informations générales, parcours et liens se modifient et s’enregistrent', async () => {
+  await page.goto('/pages/epreuve-trail-13')
+  await expect(preview().locator('.race-hero h1')).toHaveText('La Bességeoise')
+
+  await open('Informations générales')
+  await field('Nom de l’épreuve').fill('La Petite Cèze')
+  await field('Type').selectOption('Randonnée')
+  await field('Distance \\(km\\)').fill('14.5')
+  await field('Tarif').fill('15 € en ligne')
+  await expect(preview().locator('.race-hero h1')).toHaveText('La Petite Cèze')
+  await expect(preview().locator('.race-hero .eyebrow')).toHaveText('Randonnée · 14,5 km')
+  await expect(preview().locator('.race-aside')).toContainText('15 € en ligne')
+  await expect(form().getByRole('group', { name: 'Image de bannière et de carte' }).locator('img')).toBeVisible()
+
+  await open('Parcours')
+  await expect(form().getByRole('textbox', { name: 'Description', exact: true })).toBeVisible()
+  await expect(form().getByRole('toolbar', { name: 'Mise en forme : Informations complémentaires' })).toBeVisible()
+  const gpx = form().getByRole('group', { name: 'Fichier GPX' })
+  const chooser = page.waitForEvent('filechooser')
+  await gpx.getByRole('button', { name: /^Remplacer/ }).click()
+  await (await chooser).setFiles('packages/shared/public/demo/fichiers/trail-13.gpx')
+  await expect(gpx.getByRole('link')).toHaveAttribute('href', /^\/uploads\/fichiers\/[0-9a-f]+\.gpx$/)
+  await expect(preview().locator('.race-aside a[href^="/uploads/fichiers/"]')).toHaveCount(1)
+
+  await open('Inscription et résultats')
+  await field('Lien d’inscription').fill('https://inscription.example.org/petite-ceze')
+  await field('Lien des résultats').fill('https://resultats.example.org/petite-ceze')
+  await expect(preview().locator('.race-aside').getByRole('link', { name: /^S’inscrire/ })).toHaveAttribute('href', 'https://inscription.example.org/petite-ceze')
+  await expect(preview().locator('.race-aside').getByRole('link', { name: /^Voir les résultats/ })).toHaveAttribute('href', 'https://resultats.example.org/petite-ceze')
+
+  await page.getByRole('button', { name: 'Enregistrer le brouillon' }).click()
+  await expect(page.getByRole('status', { name: 'État de la page' })).toContainText('Modifications non publiées')
+  await page.reload()
+  await open('Informations générales')
+  await expect(field('Nom de l’épreuve')).toHaveValue('La Petite Cèze')
+})
+
+test('épreuve : l’interrupteur masque l’épreuve, signalé dans l’aperçu', async () => {
+  await page.goto('/pages/epreuve-randonnee')
+  await expect(form().getByRole('switch')).toHaveCount(1)
+  await expect(preview().locator('.preview-notice')).toHaveCount(0)
+
+  await form().getByRole('switch', { name: /^Informations générales :/ }).uncheck()
+
+  await expect(preview().getByText('Épreuve masquée : sa page n’est pas accessible sur le site et elle n’apparaît pas dans les cartes de l’accueil.')).toBeVisible()
+  await expect(form().getByText('Cette épreuve est masquée : elle n’apparaîtra pas sur le site.')).toBeVisible()
+  await leaveWithoutSaving()
+})

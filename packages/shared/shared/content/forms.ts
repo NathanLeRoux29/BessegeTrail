@@ -214,7 +214,32 @@ export const sectionForms: Record<string, FormField[]> = {
       ],
     },
   ],
-  'general': [{ type: 'text', path: 'name', label: 'Nom de l’épreuve' }],
+  // Épreuves (spec 03) : un bloc par épreuve, en trois sections.
+  'general': [
+    { type: 'text', path: 'name', label: 'Nom de l’épreuve' },
+    { type: 'row', fields: [
+      { type: 'select', path: 'type', label: 'Type', options: [['Trail', 'Trail'], ['Randonnée', 'Randonnée'], ['Marche', 'Marche']] },
+      { type: 'text', path: 'start', label: 'Départ', help: 'Ex. « Samedi 17 avril, 7 h 30 »' },
+    ] },
+    { type: 'row', fields: [
+      { type: 'number', path: 'distance', label: 'Distance (km)', help: 'Vide : non affichée.' },
+      { type: 'number', path: 'elevationGain', label: 'Dénivelé positif (m)', help: 'Vide : non affiché.' },
+    ] },
+    { type: 'text', path: 'price', label: 'Tarif', help: 'Texte libre, ex. « 25 € en ligne, 30 € sur place »' },
+    { type: 'image', path: 'image', label: 'Image de bannière et de carte', upload: 'image' },
+  ],
+  'parcours': [
+    { type: 'rich', path: 'description', label: 'Description' },
+    { type: 'rich', path: 'extra', label: 'Informations complémentaires', help: 'Ravitaillements, barrières horaires, matériel obligatoire…' },
+    { type: 'image', path: 'route', label: 'Image du tracé', upload: 'image', help: 'Export image depuis OpenRunner, Visorando…' },
+    { type: 'image', path: 'profile', label: 'Image du profil', upload: 'image' },
+    { type: 'file', path: 'gpx', label: 'Fichier GPX', upload: 'gpx' },
+  ],
+  'liens': [
+    { type: 'url', path: 'registerUrl', label: 'Lien d’inscription', help: 'Vide : « Les inscriptions ouvriront prochainement » s’affiche à la place du bouton.' },
+    { type: 'url', path: 'resultsUrl', label: 'Lien des résultats', help: 'À renseigner après la course. Vide : pas de bouton.' },
+    seoGroup,
+  ],
   'page.mentions-legales': [title()],
   'page.confidentialite': [title()],
   'settings': [{ type: 'text', path: 'eventName', label: 'Nom de l’événement' }],
