@@ -68,8 +68,16 @@ describe('workflow de CI', () => {
     expect(load<Workflow>(workflowFile).on.pull_request?.branches).toEqual(['dev', 'preprod', 'main'])
   })
 
-  it('DEP-07 : a exactement les checks lint, typecheck, test, build et e2e', () => {
-    expect(Object.keys(load<Workflow>(workflowFile).jobs).sort()).toEqual(['build', 'e2e', 'lint', 'test', 'typecheck'])
+  it('DEP-07 : a exactement les checks lint, typecheck, test, build, e2e et lighthouse', () => {
+    expect(Object.keys(load<Workflow>(workflowFile).jobs).sort()).toEqual(['build', 'e2e', 'lighthouse', 'lint', 'test', 'typecheck'])
+  })
+
+  it('SOC-14 : Lighthouse CI mesure les images construites par build et garde ses rapports', () => {
+    const job = load<Workflow>(workflowFile).jobs.lighthouse
+
+    expect([job?.needs].flat()).toContain('build')
+    expect(job?.steps?.some(step => step.run?.includes('lhci autorun'))).toBe(true)
+    expect(job?.steps?.find(step => step.uses?.startsWith('actions/upload-artifact@'))?.with?.path).toBe('.lighthouseci/')
   })
 
   it('DEP-06 : les tests de bout en bout tournent sur les images construites par build', () => {

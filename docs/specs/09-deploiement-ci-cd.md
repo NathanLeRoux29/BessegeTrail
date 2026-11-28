@@ -57,8 +57,9 @@ en un clic de merge, sauvegardes et surveillance.
   Docker, tests de bout en bout (Playwright et axe-core) sur les images
   construites.
 - **DEP-07** — Le résultat de chaque étape est un *check* nommé de façon stable
-  (`lint`, `typecheck`, `test`, `build`, `e2e`), utilisable dans les règles de
-  protection.
+  (`lint`, `typecheck`, `test`, `build`, `e2e`, `lighthouse`), utilisable dans les
+  règles de protection. `lighthouse` vérifie le score mobile (SOC-14) sur les
+  images construites.
 - **DEP-08** — La CI échoue si la couverture de tests du layer partagé et du code
   serveur de l'admin passe sous 80 %. Les fichiers de route et les plugins serveur
   restent minces (lecture de l'entrée, appel d'une fonction de `server/utils`,

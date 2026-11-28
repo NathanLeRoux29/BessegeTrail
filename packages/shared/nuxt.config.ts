@@ -25,4 +25,9 @@ export default defineNuxtConfig({
   alias: {
     '#bessege/content': fileURLToPath(new URL('./shared/content', import.meta.url)),
   },
+  nitro: {
+    // SOC-14 : JavaScript, CSS et SVG précompressés (gzip, brotli) au build, servis
+    // compressés aux navigateurs qui les acceptent.
+    compressPublicAssets: true,
+  },
 })

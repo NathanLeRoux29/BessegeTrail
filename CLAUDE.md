@@ -72,12 +72,13 @@ Node 24 (`.nvmrc`) et pnpm 12 (champ `packageManager`). Depuis la racine :
 | `pnpm typecheck` | `nuxt typecheck` sur les deux apps (layer inclus), puis `tsc` sur le reste (tests, e2e, configs) |
 | `pnpm test` | Vitest dans les trois paquets (couverture minimale 80 %) et tests du dépôt (`test/`) |
 | `pnpm test:e2e` | Construit les images, les démarre (`docker/compose.e2e.yaml`, ports 14000 et 14001) et lance Playwright avec axe-core |
+| `pnpm test:lighthouse` | Construit les images, les démarre et lance Lighthouse CI (score mobile ≥ 90, SOC-14) ; rapports HTML dans `.lighthouseci/` |
 | `pnpm test:docker` | Vérifie les images Docker (DEP-01, AUT-19) et l'environnement Compose (DEP-02). Lent, Docker requis |
 | `pnpm db:generate` | Écrit la migration Drizzle qui suit une modification du schéma (`packages/shared/server/database/schema.ts`) |
 | `docker build --file docker/app.Dockerfile --build-arg APP=site --tag bessege/site .` | Construit l'image d'une app (`APP=site` ou `admin`) |
 
 Avant de proposer un commit : `pnpm lint && pnpm typecheck && pnpm test`, plus
-`pnpm test:e2e` si une page change, et `pnpm test:docker` si `docker/`, une
+`pnpm test:e2e` (et `pnpm test:lighthouse` pour l'accueil ou une page d'épreuve) si une page change, et `pnpm test:docker` si `docker/`, une
 dépendance ou la configuration d'une app change.
 
 - Versions communes dans le `catalog` de `pnpm-workspace.yaml` (`"nuxt": "catalog:"`).
@@ -106,7 +107,7 @@ dépendance ou la configuration d'une app change.
   `server/utils` (testée unitairement) et rend le résultat. Il n'est pas compté
   dans la couverture, mais il a ses tests d'intégration.
 - CI (`.github/workflows/ci.yml`) : jobs `lint` (avec commitlint), `typecheck`, `test`, `build`,
-  `e2e`, plus `provenance` (`provenance.yml`, DEP-19). Ces noms sont les checks
+  `e2e`, `lighthouse` (rapports joints au run), plus `provenance` (`provenance.yml`, DEP-19). Ces noms sont les checks
   exigés sur `preprod` et `main` : ne pas les renommer sans mettre à jour
   `.github/rulesets/preprod-main.json` et réappliquer la règle (README). Actions
   tierces épinglées par SHA de commit (version en commentaire). La CI tourne

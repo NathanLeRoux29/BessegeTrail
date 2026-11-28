@@ -16,3 +16,13 @@ export const homeAnchors = ['presentation', 'epreuves', 'galerie', 'benevoles', 
 
 // Ancres des sections de la page Infos pratiques.
 export const infosAnchors = ['pratiques', 'faq'] as const
+
+// Cibles internes d'un lien du menu (SOC-02) : une section de l'accueil, la page
+// Infos pratiques ou une de ses sections, une épreuve. Ici et non dans fields.ts :
+// le menu s'en sert dans le navigateur, sans embarquer Zod (SOC-14).
+export const internalTargets = [
+  ...homeAnchors.map(anchor => `/#${anchor}`),
+  '/infos-pratiques',
+  ...infosAnchors.map(anchor => `/infos-pratiques#${anchor}`),
+  ...races.map(race => `/epreuves/${race.slug}`),
+]

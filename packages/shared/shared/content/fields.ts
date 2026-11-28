@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { sanitizeRichText } from './rich-text'
-import { homeAnchors, infosAnchors, races } from './site'
+import { internalTargets } from './site'
 
 // Types de champs communs aux schémas des blocs (spec 05).
 //
@@ -76,15 +76,8 @@ export const file = z.object({
   size: z.number().int().nonnegative().default(0),
 }).prefault({})
 
-// Destination d'un lien du menu (SOC-02) : une section de l'accueil, la page
-// Infos pratiques ou une de ses sections, une épreuve, ou un lien externe.
-export const internalTargets = [
-  ...homeAnchors.map(anchor => `/#${anchor}`),
-  '/infos-pratiques',
-  ...infosAnchors.map(anchor => `/infos-pratiques#${anchor}`),
-  ...races.map(race => `/epreuves/${race.slug}`),
-]
-
+// Destination d'un lien du menu (SOC-02) : une cible interne (internalTargets) ou
+// un lien externe.
 export const menuTarget = z.union([z.enum(internalTargets), filledExternalUrl], { error: 'Destination inconnue' })
 
 // Titre et description pour les moteurs de recherche (SOC-21). Vides, ils sont

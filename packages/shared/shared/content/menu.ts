@@ -1,5 +1,5 @@
 import type { BlockKey, PublishedContent } from './blocks'
-import { internalTargets } from './fields'
+import { internalTargets } from './site'
 import { isSectionShown } from './sections'
 
 // Bloc affiché par une cible interne du menu : section de l'accueil (/#galerie),

@@ -108,3 +108,28 @@ jobs:
           name: rapport-playwright
           path: playwright-report/
           retention-days: 7
+
+  # SOC-14 : score Lighthouse mobile d'au moins 90 dans les 4 catégories
+  # (lighthouserc.cjs), mesuré sur les images construites. Rapports HTML joints
+  # au run, même en cas de succès.
+  lighthouse:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: images
+          path: ${{ runner.temp }}/images
+      - name: Chargement des images
+        run: for image in "$RUNNER_TEMP"/images/*.tar; do docker load --input "$image"; done
+      - uses: ./.github/actions/setup
+      - name: Démarrage du site et de l'admin
+        run: docker compose --file docker/compose.e2e.yaml up --wait --wait-timeout 120
+      - run: pnpm exec lhci autorun
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rapport-lighthouse
+          path: .lighthouseci/
+          retention-days: 14

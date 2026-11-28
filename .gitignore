@@ -18,3 +18,6 @@ playwright-report/
 # Divers
 .DS_Store
 *.log
+
+# Rapports Lighthouse CI (pnpm test:lighthouse)
+.lighthouseci/

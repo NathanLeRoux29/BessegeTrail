@@ -75,6 +75,18 @@ vers `dev`, `preprod` ou `main`.
 
 Avant le premier `pnpm test:e2e` : `pnpm exec playwright install chromium`.
 
+### Performances
+
+`pnpm test:lighthouse` construit les images, les démarre et lance Lighthouse CI
+(`lighthouserc.cjs`) sur l'accueil et une page d'épreuve : profil mobile (écran,
+processeur et réseau 4G ralentis), 3 passages par page. Il échoue sous 90 en
+performance, accessibilité, bonnes pratiques ou SEO (SOC-14). Les rapports HTML
+détaillés (métriques, ressources, pistes d'amélioration) sont écrits dans
+`.lighthouseci/` ; à ouvrir dans un navigateur. Google Chrome doit être installé.
+
+En CI, le job `lighthouse` fait la même mesure et joint les rapports au run
+(artefact `rapport-lighthouse`, 14 jours) : *Actions → run → Artifacts*.
+
 Image Docker d'une app (`APP=site` ou `admin`), depuis la racine :
 
 ```bash
