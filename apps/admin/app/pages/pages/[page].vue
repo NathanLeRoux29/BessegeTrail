@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { editorPages } from '#bessege/content/pages'
+import { formInputs, sectionForms } from '#bessege/content/forms'
+import { editorPages, type EditorSection } from '#bessege/content/pages'
+import { blockIssues } from '#bessege/content/validation'
 import { editorMessage, previewMessage } from '~/utils/preview'
 
 // Écran d'édition d'une page (spec 06) : l'aperçu à gauche, le formulaire à
@@ -22,6 +24,15 @@ if (!blocks.value) throw createError({ statusCode: 503, statusMessage: 'Contenu 
 const working = reactive<Record<string, Record<string, unknown>>>(Object.fromEntries(
   page.keys.map((key, index) => [key, structuredClone(blocks.value![index]!.draft ?? blocks.value![index]!.published) as Record<string, unknown>]),
 ))
+
+// EDI-11 : erreurs de la copie de travail, revalidée par le schéma de chaque bloc
+// à chaque saisie ; comptées par section et sur le bouton « Enregistrer ».
+const issues = computed(() => Object.fromEntries(page.keys.map(key => [key, blockIssues(key, working[key])])))
+const errorCount = computed(() => Object.values(issues.value).flat().length)
+function sectionErrors(section: EditorSection) {
+  const paths = formInputs(sectionForms[section.id] ?? []).map(field => field.path)
+  return issues.value[section.block]!.filter(issue => paths.includes(issue.path)).length
+}
 
 // EDI-02 : une seule section dépliée à la fois, la première à l'ouverture.
 const openSection = ref<string | null>(page.sections[0]!.id)
@@ -96,8 +107,19 @@ onBeforeUnmount(() => {
 <template>
   <div class="editor">
     <header class="editor-bar">
-      <span class="kind">{{ page!.kind }}</span>
-      <h1>{{ page!.label }}</h1>
+      <div>
+        <span class="kind">{{ page!.kind }}</span>
+        <h1>{{ page!.label }}</h1>
+      </div>
+      <div class="actions">
+        <!-- Enregistrement : EDI-18 (#61). -->
+        <AppButton
+          variant="outline"
+          disabled
+        >
+          {{ errorCount ? `Enregistrer (${errorCount} erreur${errorCount > 1 ? 's' : ''})` : 'Enregistrer le brouillon' }}
+        </AppButton>
+      </div>
     </header>
 
     <div class="editor-body">
@@ -158,19 +180,22 @@ onBeforeUnmount(() => {
           v-for="section in page!.sections"
           :id="section.id"
           :key="section.id"
+          v-model:visible="(working[section.block]! as { visible: boolean }).visible"
           :label="section.label"
           :open="openSection === section.id"
+          :hideable="section.hideable"
+          :errors="sectionErrors(section)"
+          :noun="section.block.startsWith('race.') ? 'épreuve' : 'section'"
           @toggle="toggle(section.id)"
         >
-          <template v-if="sectionFields[section.id]">
-            <FieldText
-              v-for="field in sectionFields[section.id]"
-              :id="`${section.id}-${field.path}`"
-              :key="field.path"
-              v-model="working[section.block]![field.path] as string"
-              :label="field.label"
-            />
-          </template>
+          <FormFields
+            v-if="sectionForms[section.id]"
+            :fields="sectionForms[section.id]!"
+            :block-key="section.block"
+            :block="working[section.block]!"
+            :issues="issues[section.block]!"
+            :id-prefix="section.id"
+          />
           <p
             v-else
             class="pending"
@@ -191,9 +216,20 @@ onBeforeUnmount(() => {
 }
 
 .editor-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
   padding: 12px 20px;
   background: var(--color-background);
   border-bottom: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent);
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
 }
 
 .kind {

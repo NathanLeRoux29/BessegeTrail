@@ -24,8 +24,9 @@ export function richText(max = 10_000) {
   return z.string().max(max).transform(sanitizeRichText).default('')
 }
 
-// Lien externe : https:// ou mailto: uniquement (CNT-04).
-function isExternalUrl(value: string): boolean {
+// Lien externe : https:// ou mailto: uniquement (CNT-04). Sert aussi au lien
+// « Tester le lien » de l'éditeur (EDI-16).
+export function isExternalUrl(value: string): boolean {
   let url: URL
   try {
     url = new URL(value)

@@ -87,9 +87,9 @@ dépendance ou la configuration d'une app change.
   `allowBuilds` dans `pnpm-workspace.yaml` (pnpm les bloque par défaut).
 - TypeScript reste en 6.x tant que `vue-tsc` ne prend pas en charge TypeScript 7.
 - Tests d'intégration d'une app : `@nuxt/test-utils/e2e` (`setup` construit et
-  démarre l'app), dans `test/*.test.ts` (projet `integration` pour le site) ;
-  composables du site dans `test/nuxt/` (projet `nuxt`, import explicite : pas
-  d'auto-import dans les tests). Tests du layer : fonctions pures dans `test/*.test.ts` (Vitest
+  démarre l'app), dans `test/*.test.ts` (projet `integration`) ; composables du
+  site et composants de l'éditeur dans `test/nuxt/` (projet `nuxt`, import
+  explicite : pas d'auto-import dans les tests). Tests du layer : fonctions pures dans `test/*.test.ts` (Vitest
   seul, projet `unit`), composants dans `test/nuxt/*.test.ts` (environnement
   `nuxt`, `mountSuspended`, projet `nuxt`).
 - Tests de bout en bout : `e2e/site/` et `e2e/admin/` (un projet Playwright par

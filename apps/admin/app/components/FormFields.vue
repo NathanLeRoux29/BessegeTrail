@@ -1,0 +1,92 @@
+<script setup lang="ts">
+import type { BlockKey } from '#bessege/content/blocks'
+import { fieldConstraints, getAt, setAt, type FormField } from '#bessege/content/forms'
+import type { FieldIssue } from '#bessege/content/validation'
+
+// Champs d'une section, liés à la copie de travail de son bloc : chaque saisie
+// modifie le bloc (et l'aperçu), sans enregistrer. Lignes et groupes imbriqués.
+const props = defineProps<{
+  fields: FormField[]
+  blockKey: BlockKey
+  block: Record<string, unknown>
+  issues: FieldIssue[]
+  idPrefix: string
+}>()
+
+const errorFor = (path: string) => props.issues.find(issue => issue.path === path)?.message
+</script>
+
+<template>
+  <template
+    v-for="(field, index) in fields"
+    :key="index"
+  >
+    <div
+      v-if="field.type === 'row'"
+      class="row"
+    >
+      <FormFields
+        :fields="field.fields"
+        :block-key="blockKey"
+        :block="block"
+        :issues="issues"
+        :id-prefix="idPrefix"
+      />
+    </div>
+    <fieldset
+      v-else-if="field.type === 'group'"
+      class="group"
+    >
+      <legend>{{ field.label }}</legend>
+      <p
+        v-if="field.help"
+        class="group-help"
+      >
+        {{ field.help }}
+      </p>
+      <FormFields
+        :fields="field.fields"
+        :block-key="blockKey"
+        :block="block"
+        :issues="issues"
+        :id-prefix="idPrefix"
+      />
+    </fieldset>
+    <FormInput
+      v-else
+      :id="`${idPrefix}-${field.path}`"
+      :field="field"
+      :constraints="fieldConstraints(blockKey, field.path)"
+      :error="errorFor(field.path)"
+      :model-value="getAt(block, field.path)"
+      @update:model-value="setAt(block, field.path, $event)"
+    />
+  </template>
+</template>
+
+<style scoped>
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 12px;
+}
+
+.group {
+  margin: 0 0 16px;
+  padding: 12px 12px 0;
+  border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent);
+  border-radius: 8px;
+}
+
+.group legend {
+  padding: 0 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.group-help {
+  margin: 0 0 10px;
+  font-size: 0.8rem;
+  color: color-mix(in srgb, var(--color-text) 80%, transparent);
+}
+</style>

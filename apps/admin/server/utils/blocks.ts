@@ -1,14 +1,11 @@
 import { eq, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/sqlite-core'
-import { z } from 'zod'
 import { blockKeys, blockSchemas, type BlockKey } from '../../../../packages/shared/shared/content/blocks'
+import { toFieldIssues, type FieldIssue } from '../../../../packages/shared/shared/content/validation'
 import { blocks, users } from '../../../../packages/shared/server/database/schema'
 import { openWritableDatabase } from '../../../../packages/shared/server/utils/database'
 
 // Brouillons des blocs de contenu (CNT-02, CNT-07, CNT-12, CNT-13).
-
-// Messages de validation en français (CNT-02), en plus de ceux des schémas.
-z.config(z.locales.fr())
 
 export class UnknownBlockError extends Error {
   constructor(key: string) {
@@ -16,10 +13,7 @@ export class UnknownBlockError extends Error {
   }
 }
 
-export interface FieldIssue {
-  path: string
-  message: string
-}
+export type { FieldIssue }
 
 export class BlockValidationError extends Error {
   constructor(readonly issues: FieldIssue[]) {
@@ -71,9 +65,7 @@ function formatTime(date: Date): string {
 export function saveDraft(path: string, key: string, content: unknown, expectedRevision: number, userId: number, now = new Date()) {
   assertKey(key)
   const result = blockSchemas[key].safeParse(content)
-  if (!result.success) {
-    throw new BlockValidationError(result.error.issues.map(issue => ({ path: issue.path.join('.'), message: issue.message })))
-  }
+  if (!result.success) throw new BlockValidationError(toFieldIssues(result.error))
 
   const current = readBlock(path, key)
   if (current.revision !== expectedRevision) {

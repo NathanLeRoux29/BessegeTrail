@@ -1,11 +1,14 @@
 import { defineConfig } from 'vitest/config'
+import { defineVitestProject } from '@nuxt/test-utils/config'
 
-// Les tests d'intégration construisent et démarrent l'app : délais allongés.
 export default defineConfig({
   test: {
-    environment: 'node',
-    testTimeout: 60_000,
-    hookTimeout: 300_000,
+    projects: [
+      // Tests d'intégration : construisent et démarrent l'app, délais allongés.
+      { test: { name: 'integration', include: ['test/*.test.ts'], environment: 'node', testTimeout: 60_000, hookTimeout: 300_000 } },
+      // Composants de l'éditeur : environnement Nuxt (auto-imports, #components).
+      await defineVitestProject({ test: { name: 'nuxt', include: ['test/nuxt/**/*.test.ts'], environment: 'nuxt' } }),
+    ],
     // DEP-08 : la CI échoue sous 80 % de couverture du code serveur. Les fichiers
     // de route (server/api, server/routes), les middlewares (server/middleware) et
     // les plugins (server/plugins) restent minces et sont couverts par les tests

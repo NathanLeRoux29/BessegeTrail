@@ -70,7 +70,7 @@ test('EDI-05 : une saisie met à jour l’aperçu en moins d’une seconde, sans
   await form.getByRole('button', { name: 'Présentation' }).click()
   await expect(preview().locator('#presentation h2')).toHaveText('L’événement')
 
-  await form.getByLabel('Titre', { exact: true }).fill('Notre premier trail')
+  await form.getByLabel(/^Titre/).fill('Notre premier trail')
 
   await expect(preview().locator('#presentation h2')).toHaveText('Notre premier trail', { timeout: 1000 })
   const block = await (await page.request.get('/api/blocks/home.presentation')).json()
@@ -132,6 +132,52 @@ test('EDI-08 : un clic sur la FAQ dans l’aperçu déplie le formulaire de la F
   await expect(form.getByRole('button', { name: 'Questions fréquentes' })).toHaveAttribute('aria-expanded', 'true')
   await expect(form.getByRole('button', { name: 'En-tête de la page' })).toHaveAttribute('aria-expanded', 'false')
   await expect(preview().getByText('En cours de modification : Questions fréquentes')).toBeVisible()
+})
+
+test('EDI-11 : l’erreur s’affiche sous le champ et le bouton « Enregistrer » indique le nombre d’erreurs', async () => {
+  await page.goto('/pages/accueil')
+  const form = page.getByRole('region', { name: 'Formulaire' })
+  await form.getByRole('button', { name: 'Présentation' }).click()
+  const title = form.getByLabel('Titre')
+
+  await title.fill('')
+
+  await expect(title).toHaveAttribute('aria-invalid', 'true')
+  await expect(title).toHaveAccessibleDescription('Ce champ est obligatoire')
+  await expect(page.getByRole('button', { name: 'Enregistrer (1 erreur)' })).toBeVisible()
+  await expect(form.getByRole('button', { name: 'Présentation' })).toContainText('1 erreur')
+
+  await title.fill('L’événement')
+
+  await expect(title).not.toHaveAttribute('aria-invalid')
+  await expect(page.getByRole('button', { name: 'Enregistrer le brouillon' })).toBeVisible()
+})
+
+test('EDI-12 : l’interrupteur « Visible / Masquée » masque la section dans l’aperçu', async () => {
+  await page.goto('/pages/accueil')
+  await expect(preview().locator('#galerie')).toBeAttached()
+  const toggle = page.getByRole('switch', { name: /^Galerie/ })
+  await expect(toggle).toBeChecked()
+
+  await toggle.uncheck()
+
+  await expect(preview().locator('#galerie')).toHaveCount(0)
+  await expect(page.getByRole('switch', { name: 'Galerie : Masquée' })).not.toBeChecked()
+  await page.getByRole('region', { name: 'Formulaire' }).getByRole('button', { name: 'Galerie' }).click()
+  await expect(page.getByText('Cette section est masquée : elle n’apparaîtra pas sur le site.')).toBeVisible()
+
+  await toggle.check()
+
+  await expect(preview().locator('#galerie')).toBeAttached()
+})
+
+test('EDI-12 : chaque épreuve a son interrupteur, les sections non masquables n’en ont pas', async () => {
+  await page.goto('/pages/epreuve-randonnee')
+  await expect(page.getByRole('switch')).toHaveCount(1)
+  await expect(page.getByRole('switch', { name: /^Informations générales/ })).toBeChecked()
+
+  await page.goto('/pages/elements-communs')
+  await expect(page.getByRole('switch')).toHaveCount(0)
 })
 
 test('une page inconnue de l’éditeur répond 404', async () => {
