@@ -111,4 +111,21 @@ describe('site avec une base', async () => {
     expect(tag(html, 'property', 'og:url')).toBe(pageUrl)
     expect(tag(html, 'rel', 'canonical', 'href')).toBe(pageUrl)
   })
+
+  it('SOC-23 / EPR-11 : /sitemap.xml liste les pages publiques, sans les épreuves masquées', async () => {
+    const response = await fetch(url('/sitemap.xml'))
+    const xml = await response.text()
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get('content-type')).toContain('xml')
+    expect(xml).toContain('<loc>https://trail-besseges.fr/epreuves/trail-40</loc>')
+    expect(xml).not.toContain('trail-13')
+  })
+
+  it('SOC-23 : /robots.txt autorise l’indexation et référence le sitemap', async () => {
+    const response = await fetch(url('/robots.txt'))
+
+    expect(response.headers.get('content-type')).toContain('text/plain')
+    expect(await response.text()).toContain('Sitemap: https://trail-besseges.fr/sitemap.xml')
+  })
 })
