@@ -16,6 +16,9 @@ async function logout() {
     <p v-if="user">
       Bonjour {{ user.name }}.
     </p>
+    <NuxtLink to="/mon-compte">
+      Mon compte
+    </NuxtLink>
     <AppButton
       variant="outline"
       @click="logout"

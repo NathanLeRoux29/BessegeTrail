@@ -4,14 +4,24 @@ import { execFileSync } from 'node:child_process'
 // des images), et les arrête à la fin des tests.
 const compose = ['compose', '--file', 'docker/compose.e2e.yaml']
 
-// Compte éditeur créé avec la vraie commande, dans le conteneur admin (AUT-01) :
-// ses identifiants passent aux tests par l'environnement.
-export const editor = { email: 'editrice-e2e@trail-besseges.fr', name: 'Camille' }
+// Comptes éditeurs, un par scénario (les tests tournent en parallèle et changent
+// des mots de passe), créés avec la vraie commande dans le conteneur admin
+// (AUT-01). Mot de passe temporaire : variable E2E_PASSWORD_<CLÉ>.
+export const editors = {
+  deconnexion: { email: 'deconnexion-e2e@trail-besseges.fr', name: 'Camille' },
+  compte: { email: 'compte-e2e@trail-besseges.fr', name: 'Dominique' },
+}
+
+export function temporaryPassword(key: keyof typeof editors): string {
+  return process.env[`E2E_PASSWORD_${key.toUpperCase()}`] ?? ''
+}
 
 export default function globalSetup() {
   execFileSync('docker', [...compose, 'up', '--wait', '--wait-timeout', '120'], { stdio: 'inherit' })
-  const output = execFileSync('docker', [...compose, 'exec', '-T', 'admin', 'node', '.output/server/cli/admin-user.mjs', 'create', '--email', editor.email, '--name', editor.name], { encoding: 'utf8' })
-  process.env.E2E_EDITOR_PASSWORD = output.match(/Mot de passe temporaire : (\S+)/)?.[1] ?? ''
+  for (const [key, editor] of Object.entries(editors)) {
+    const output = execFileSync('docker', [...compose, 'exec', '-T', 'admin', 'node', '.output/server/cli/admin-user.mjs', 'create', '--email', editor.email, '--name', editor.name], { encoding: 'utf8' })
+    process.env[`E2E_PASSWORD_${key.toUpperCase()}`] = output.match(/Mot de passe temporaire : (\S+)/)?.[1] ?? ''
+  }
 
   return () => {
     execFileSync('docker', [...compose, 'down', '--volumes'], { stdio: 'inherit' })

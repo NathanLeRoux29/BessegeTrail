@@ -46,7 +46,8 @@ avec des mécanismes simples adaptés à 2 ou 3 comptes.
 - **AUT-08** — « Se déconnecter » invalide la session et renvoie vers la page de
   connexion.
 - **AUT-09** — Désactiver un compte ou changer son mot de passe invalide ses
-  sessions en cours.
+  sessions en cours. Quand l'éditeur change lui-même son mot de passe, la session
+  depuis laquelle il le fait reste ouverte ; toutes les autres sont fermées.
 - **AUT-10** — Dans « Mon compte », l'éditeur peut modifier son prénom et son mot de
   passe (en saisissant l'ancien).
 

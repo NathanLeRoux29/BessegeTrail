@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { expectNoSeriousViolations } from '../axe'
-import { editor } from '../global-setup'
+import { editors, temporaryPassword } from '../global-setup'
 
 test('AUT-05 : la page de connexion demande l’e-mail et le mot de passe, sans violation d’accessibilité', async ({ page }) => {
   await page.goto('/connexion')
@@ -23,12 +23,12 @@ test('AUT-05 : un échec affiche « E-mail ou mot de passe incorrect »', async 
 
 test('AUT-08 : se connecter, puis « Se déconnecter » renvoie à la connexion et la session n’est plus valide', async ({ page }) => {
   await page.goto('/connexion')
-  await page.getByLabel('Adresse e-mail').fill(editor.email)
-  await page.getByLabel('Mot de passe', { exact: true }).fill(process.env.E2E_EDITOR_PASSWORD ?? '')
+  await page.getByLabel('Adresse e-mail').fill(editors.deconnexion.email)
+  await page.getByLabel('Mot de passe', { exact: true }).fill(temporaryPassword('deconnexion'))
   await page.getByRole('button', { name: 'Se connecter' }).click()
 
-  await expect(page).toHaveURL(/\/$/)
-  await expect(page.getByText(`Bonjour ${editor.name}.`)).toBeVisible()
+  // Mot de passe temporaire : la page de changement s'ouvre d'abord (AUT-03).
+  await expect(page).toHaveURL(/\/mot-de-passe$/)
 
   await page.getByRole('button', { name: 'Se déconnecter' }).click()
   await expect(page).toHaveURL(/\/connexion$/)

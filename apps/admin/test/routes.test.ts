@@ -6,7 +6,7 @@ import { readMigrationFiles } from 'drizzle-orm/migrator'
 import { afterAll, describe, expect, it } from 'vitest'
 import { setup, url } from '@nuxt/test-utils/e2e'
 import { prepareDatabase } from '../../../packages/shared/server/utils/database'
-import { createUser } from '../server/utils/users'
+import { createUser, disableUser } from '../server/utils/users'
 
 // AUT-12 : chaque route d'API de l'admin (fichiers de server/api), appelée sans
 // session, répond 401, sauf les routes publiques. Une nouvelle route est vérifiée
@@ -83,5 +83,65 @@ describe('protection de l’admin', async () => {
 
     expect(response.status).toBe(302)
     expect(response.headers.get('location')).toBe('/connexion')
+  })
+
+  // Connexion d'un compte créé ici : cookie de session et mot de passe temporaire.
+  async function loginAs(email: string) {
+    const { temporaryPassword: password } = await createUser(path, { email, name: 'Paul' })
+    const response = await fetch(url('/api/auth/login'), {
+      method: 'POST',
+      headers: { 'origin': origin(), 'content-type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    })
+    return { password, cookie: response.headers.getSetCookie()[0]!.split(';')[0]! }
+  }
+
+  it('AUT-03 : tant que le mot de passe temporaire n’est pas changé, les autres routes sont refusées', async () => {
+    const { cookie } = await loginAs('paul@trail-besseges.fr')
+
+    expect((await fetch(url('/api/me'), { headers: { cookie } })).status).toBe(200)
+    expect((await fetch(url('/api/me'), { method: 'PUT', headers: { cookie, 'origin': origin(), 'content-type': 'application/json' }, body: '{"name":"Paolo"}' })).status).toBe(403)
+  })
+
+  it('AUT-09 / AUT-10 : changer son mot de passe garde cette session et ferme les autres', async () => {
+    const first = await loginAs('jeanne@trail-besseges.fr')
+    const second = (await fetch(url('/api/auth/login'), {
+      method: 'POST',
+      headers: { 'origin': origin(), 'content-type': 'application/json' },
+      body: JSON.stringify({ email: 'jeanne@trail-besseges.fr', password: first.password }),
+    })).headers.getSetCookie()[0]!.split(';')[0]!
+
+    const change = await fetch(url('/api/me/password'), {
+      method: 'POST',
+      headers: { 'cookie': first.cookie, 'origin': origin(), 'content-type': 'application/json' },
+      body: JSON.stringify({ currentPassword: first.password, newPassword: 'mon-nouveau-mot-de-passe' }),
+    })
+    expect(change.status).toBe(204)
+    const renewed = change.headers.getSetCookie()[0]!.split(';')[0]!
+
+    expect((await fetch(url('/api/me'), { headers: { cookie: renewed } })).status).toBe(200)
+    expect((await fetch(url('/api/me'), { headers: { cookie: second } })).status).toBe(401)
+    const rename = await fetch(url('/api/me'), { method: 'PUT', headers: { 'cookie': renewed, 'origin': origin(), 'content-type': 'application/json' }, body: '{"name":"Jeanne"}' })
+    expect(rename.status).toBe(200)
+    expect(await rename.json()).toEqual({ name: 'Jeanne', email: 'jeanne@trail-besseges.fr' })
+  })
+
+  it('AUT-09 : désactiver un compte ferme sa session en cours', async () => {
+    const { cookie } = await loginAs('luc@trail-besseges.fr')
+    await disableUser(path, 'luc@trail-besseges.fr')
+
+    expect((await fetch(url('/api/me'), { headers: { cookie } })).status).toBe(401)
+  })
+
+  it('AUT-10 : un ancien mot de passe faux est refusé, avec son message', async () => {
+    const { cookie } = await loginAs('lea@trail-besseges.fr')
+    const response = await fetch(url('/api/me/password'), {
+      method: 'POST',
+      headers: { cookie, 'origin': origin(), 'content-type': 'application/json' },
+      body: JSON.stringify({ currentPassword: 'mauvais-ancien-mot-de-passe', newPassword: 'mon-nouveau-mot-de-passe' }),
+    })
+
+    expect(response.status).toBe(400)
+    expect((await response.json()).message).toBe('Mot de passe actuel incorrect')
   })
 })

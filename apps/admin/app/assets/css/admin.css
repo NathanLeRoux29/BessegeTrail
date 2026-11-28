@@ -63,6 +63,11 @@ body { background: var(--admin-page); }
   background: var(--color-danger-bg);
 }
 
+.alert-ok {
+  color: var(--color-ok);
+  background: var(--color-ok-bg);
+}
+
 .alert-info {
   color: var(--color-info);
   background: var(--color-info-bg);

@@ -18,9 +18,9 @@ async function login() {
   }
   pending.value = true
   try {
-    await $fetch('/api/auth/login', { method: 'POST', body: { email: email.value, password: password.value } })
+    const { mustChangePassword } = await $fetch('/api/auth/login', { method: 'POST', body: { email: email.value, password: password.value } })
     await refreshSession()
-    await navigateTo('/')
+    await navigateTo(mustChangePassword ? '/mot-de-passe' : '/')
   }
   catch (failure) {
     const data = (failure as { data?: { message?: string } }).data
