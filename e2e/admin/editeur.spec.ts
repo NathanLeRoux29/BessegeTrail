@@ -13,6 +13,8 @@ test.beforeAll(async ({ browser }) => {
 
 test.afterAll(() => context.close())
 
+const preview = () => page.frameLocator('iframe[title="Aperçu de la page avec les modifications en cours"]')
+
 test('EDI-01 : l’aperçu à gauche (environ 60 %), le formulaire à droite, à 1280 px', async () => {
   await page.goto('/pages/accueil')
 
@@ -53,6 +55,38 @@ test('EDI-02 : chaque page a ses sections (épreuve)', async () => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Trail 13 km')
   await expect(page.getByText('Épreuve', { exact: true })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Formulaire' }).locator('[data-section-title]')).toHaveText(['Informations générales', 'Parcours', 'Inscription et résultats'])
+})
+
+test('EDI-04 : l’aperçu affiche la page avec les composants du site', async () => {
+  await page.goto('/pages/accueil')
+
+  await expect(preview().getByRole('heading', { level: 1 })).toHaveText('Trail de Bessèges')
+  await expect(preview().locator('footer')).toBeAttached()
+})
+
+test('EDI-05 : une saisie met à jour l’aperçu en moins d’une seconde, sans enregistrer', async () => {
+  await page.goto('/pages/accueil')
+  const form = page.getByRole('region', { name: 'Formulaire' })
+  await form.getByRole('button', { name: 'Présentation' }).click()
+  await expect(preview().locator('#presentation h2')).toHaveText('L’événement')
+
+  await form.getByLabel('Titre', { exact: true }).fill('Notre premier trail')
+
+  await expect(preview().locator('#presentation h2')).toHaveText('Notre premier trail', { timeout: 1000 })
+  const block = await (await page.request.get('/api/blocks/home.presentation')).json()
+  expect(block.draft).toBeNull()
+})
+
+test('EDI-09 : un clic sur un lien de l’aperçu ne navigue pas', async () => {
+  await page.goto('/pages/accueil')
+  await expect(preview().locator('#presentation h2')).toBeVisible()
+
+  await preview().locator('#epreuves a').first().click()
+  await preview().locator('#accueil').getByRole('link', { name: /S’inscrire/ }).click()
+  await page.waitForTimeout(500)
+
+  expect(page.frames().map(frame => new URL(frame.url()).pathname)).toEqual(['/pages/accueil', '/apercu/accueil'])
+  expect(context.pages()).toHaveLength(1)
 })
 
 test('une page inconnue de l’éditeur répond 404', async () => {

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { editorPages } from '#bessege/content/pages'
+import { editorMessage, previewMessage } from '~/utils/preview'
 
 // Écran d'édition d'une page (spec 06) : l'aperçu à gauche, le formulaire à
 // droite, conçu pour un écran d'au moins 1280 px (EDI-01). Une page par instance :
@@ -11,11 +12,38 @@ const page = editorPages.find(candidate => candidate.id === route.params.page)
 if (!page) throw createError({ statusCode: 404, statusMessage: 'Page inconnue', fatal: true })
 useHead({ title: `${page.label} · Back-office du Trail de Bessèges` })
 
+// Copie de travail des blocs de la page : le brouillon, ou à défaut la version
+// publiée. Le formulaire la modifie ; rien n'est enregistré sans action.
+const requestFetch = useRequestFetch()
+const { data: blocks } = await useAsyncData(`editor-${page.id}`, () => Promise.all(
+  page.keys.map(key => requestFetch<{ published: unknown, draft: unknown }>(`/api/blocks/${key}`)),
+))
+if (!blocks.value) throw createError({ statusCode: 503, statusMessage: 'Contenu indisponible', fatal: true })
+const working = reactive<Record<string, Record<string, unknown>>>(Object.fromEntries(
+  page.keys.map((key, index) => [key, structuredClone(blocks.value![index]!.draft ?? blocks.value![index]!.published) as Record<string, unknown>]),
+))
+
 // EDI-02 : une seule section dépliée à la fois, la première à l'ouverture.
 const openSection = ref<string | null>(page.sections[0]!.id)
 function toggle(id: string) {
   openSection.value = openSection.value === id ? null : id
 }
+
+// EDI-05 : l'aperçu reçoit la copie de travail à chaque saisie, et quand il
+// annonce qu'il est prêt (il a pu se charger avant l'éditeur, ou après).
+const frame = ref<HTMLIFrameElement>()
+function sendPreview() {
+  frame.value?.contentWindow?.postMessage({ source: editorMessage, content: JSON.parse(JSON.stringify(working)) }, location.origin)
+}
+function onMessage(event: MessageEvent) {
+  if (event.origin === location.origin && event.source === frame.value?.contentWindow && event.data?.source === previewMessage) sendPreview()
+}
+watch(working, sendPreview, { deep: true })
+onMounted(() => {
+  window.addEventListener('message', onMessage)
+  sendPreview()
+})
+onBeforeUnmount(() => window.removeEventListener('message', onMessage))
 </script>
 
 <template>
@@ -29,7 +57,13 @@ function toggle(id: string) {
       <section
         class="preview-pane"
         aria-label="Aperçu"
-      />
+      >
+        <iframe
+          ref="frame"
+          :src="`/apercu/${page!.id}`"
+          title="Aperçu de la page avec les modifications en cours"
+        />
+      </section>
 
       <section
         class="form-pane"
@@ -37,7 +71,7 @@ function toggle(id: string) {
       >
         <div class="form-pane-head">
           <h2>Contenu</h2>
-          <p>Dépliez une section pour la modifier.</p>
+          <p>Dépliez une section pour la modifier. L’aperçu se met à jour pendant la saisie.</p>
         </div>
         <EditorPanel
           v-for="section in page!.sections"
@@ -47,7 +81,19 @@ function toggle(id: string) {
           :open="openSection === section.id"
           @toggle="toggle(section.id)"
         >
-          <p class="pending">
+          <template v-if="sectionFields[section.id]">
+            <FieldText
+              v-for="field in sectionFields[section.id]"
+              :id="`${section.id}-${field.path}`"
+              :key="field.path"
+              v-model="working[section.block]![field.path] as string"
+              :label="field.label"
+            />
+          </template>
+          <p
+            v-else
+            class="pending"
+          >
             Les champs de cette section arrivent bientôt.
           </p>
         </EditorPanel>
@@ -107,8 +153,14 @@ h2 { font-size: 1.05rem; }
 }
 
 .preview-pane {
+  display: flex;
   min-width: 0;
   background: color-mix(in srgb, var(--color-neutral) 80%, var(--color-text));
+}
+
+iframe {
+  flex: 1;
+  border: 0;
 }
 
 .form-pane {

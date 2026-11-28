@@ -7,6 +7,9 @@
 
 body { background: var(--admin-page); }
 
+/* Aperçu de l'éditeur : le fond du site. */
+body.site-preview { background: var(--color-background); }
+
 /* Champs de formulaire */
 .field {
   display: grid;

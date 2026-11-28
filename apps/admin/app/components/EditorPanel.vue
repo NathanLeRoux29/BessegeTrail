@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Panneau dépliable d'une section du formulaire (EDI-02). La page décide lequel
-// est déplié : un seul à la fois.
+// est déplié : un seul à la fois. Les champs d'un panneau replié ne sont pas rendus.
 defineProps<{ id: string, label: string, open: boolean }>()
 defineEmits<{ toggle: [] }>()
 </script>
@@ -26,7 +26,7 @@ defineEmits<{ toggle: [] }>()
       class="panel-body"
       :hidden="!open"
     >
-      <slot />
+      <slot v-if="open" />
     </div>
   </section>
 </template>
