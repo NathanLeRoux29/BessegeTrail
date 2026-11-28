@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 // SOC-14 : les modules de contenu utilisés par les pages (navigateur du visiteur)
 // n'embarquent pas Zod (90 Ko) : ils n'importent les schémas qu'en `import type`.
-const clientModules = ['menu', 'sections', 'races', 'key-figures', 'countdown', 'seo', 'structured-data', 'files', 'site', 'sitemap']
+const clientModules = ['menu', 'sections', 'races', 'key-figures', 'countdown', 'seo', 'structured-data', 'files', 'site', 'sitemap', 'pages']
 
 describe('modules de contenu côté client', () => {
   it.each(clientModules)('SOC-14 : %s.ts n’importe ni Zod ni les schémas à l’exécution', (name) => {

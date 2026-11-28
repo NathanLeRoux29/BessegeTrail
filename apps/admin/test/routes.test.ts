@@ -170,4 +170,30 @@ describe('protection de l’admin', async () => {
 
     expect((await fetch(url('/api/blocks/home.inconnu'), { headers: { cookie } })).status).toBe(404)
   })
+
+  it('CNT-09 / CNT-10 : l’API publie les brouillons d’une page, ou les annule', async () => {
+    const { password, cookie: temporary } = await loginAs('noe@trail-besseges.fr')
+    const change = await fetch(url('/api/me/password'), {
+      method: 'POST',
+      headers: { 'cookie': temporary, 'origin': origin(), 'content-type': 'application/json' },
+      body: JSON.stringify({ currentPassword: password, newPassword: 'mon-nouveau-mot-de-passe' }),
+    })
+    const cookie = change.headers.getSetCookie()[0]!.split(';')[0]!
+    const headers = { cookie, 'origin': origin(), 'content-type': 'application/json' }
+    async function draft(key: string, title: string) {
+      const block = await (await fetch(url(`/api/blocks/${key}`), { headers: { cookie } })).json()
+      await fetch(url(`/api/blocks/${key}`), { method: 'PUT', headers, body: JSON.stringify({ revision: block.revision, content: { ...block.published, title } }) })
+    }
+
+    await draft('infos.faq', 'Vos questions')
+    const published = await fetch(url('/api/pages/infos-pratiques/publish'), { method: 'POST', headers })
+    expect(await published.json()).toEqual({ published: ['infos.faq'] })
+    expect(await (await fetch(url('/api/blocks/infos.faq'), { headers: { cookie } })).json()).toMatchObject({ draft: null, published: { title: 'Vos questions' } })
+
+    await draft('infos.faq', 'Brouillon abandonné')
+    const cancelled = await fetch(url('/api/pages/infos-pratiques/drafts'), { method: 'DELETE', headers })
+    expect(await cancelled.json()).toEqual({ cancelled: ['infos.faq'] })
+
+    expect((await fetch(url('/api/pages/inconnue/publish'), { method: 'POST', headers })).status).toBe(404)
+  })
 })
