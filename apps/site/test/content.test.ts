@@ -69,4 +69,22 @@ describe('site avec une base', async () => {
     expect(response.status).toBe(200)
     expect(await response.text()).toMatch(/<h1[^>]*>\s*Infos pratiques\s*<\/h1>/)
   })
+
+  it.each([['/mentions-legales', 'Mentions légales'], ['/confidentialite', 'Politique de confidentialité']])('SOC-08 : %s répond 200 avec son titre', async (path, title) => {
+    const response = await fetch(url(path))
+
+    expect(response.status).toBe(200)
+    expect(await response.text()).toContain(title)
+  })
+
+  it('SOC-09 : une URL inconnue répond 404, aux couleurs du site, avec un lien vers l’accueil', async () => {
+    // Comme un navigateur : sans « Accept: text/html », Nitro répond en JSON.
+    const response = await fetch(url('/page-qui-n-existe-pas'), { headers: { accept: 'text/html' } })
+    const html = await response.text()
+
+    expect(response.status).toBe(404)
+    expect(html).toContain('Page introuvable')
+    expect(html).toMatch(/<a[^>]*href="\/"[^>]*>(?:\s|<!--[^>]*-->)*Retour à l’accueil/)
+    expect(html).toContain('site-header')
+  })
 })

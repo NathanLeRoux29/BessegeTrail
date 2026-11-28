@@ -3,9 +3,18 @@ import { renderRichText } from '../../shared/content/rich-text'
 
 // Seul moyen d'afficher un texte mis en forme : il est assaini au rendu (CNT-06),
 // en plus de l'être à l'enregistrement.
-const props = defineProps<{ html: string }>()
+const props = withDefaults(defineProps<{
+  html: string
+  // Niveau des intertitres : h3 sous un h2 de section, h2 sous un h1 seul (pages
+  // légales), pour ne pas sauter de niveau (SOC-17).
+  headingLevel?: 2 | 3
+}>(), { headingLevel: 3 })
 
-const safeHtml = computed(() => renderRichText(props.html))
+// Le HTML est assaini d'abord ; seul le nom de la balise h3 change ensuite.
+const safeHtml = computed(() => {
+  const html = renderRichText(props.html)
+  return props.headingLevel === 2 ? html.replace(/<(\/?)h3\b/g, '<$1h2') : html
+})
 </script>
 
 <template>
@@ -18,6 +27,7 @@ const safeHtml = computed(() => renderRichText(props.html))
 </template>
 
 <style scoped>
+.rich-text :deep(h2),
 .rich-text :deep(h3) {
   margin: 1.4em 0 0.5em;
   font-size: 1.4rem;

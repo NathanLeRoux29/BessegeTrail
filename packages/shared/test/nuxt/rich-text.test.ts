@@ -25,4 +25,11 @@ describe('RichText', () => {
     expect(link.attributes()).toMatchObject({ target: '_blank', rel: 'noopener' })
     expect(link.find('.visually-hidden').text()).toBe('(nouvel onglet)')
   })
+
+  it('SOC-17 : sous un h1 seul (pages légales), les intertitres passent en h2', async () => {
+    const wrapper = await mountSuspended(RichText, { props: { html: '<h3 class="x">Éditeur</h3><p>Association</p><h3>Hébergement</h3>', headingLevel: 2 } })
+
+    expect(wrapper.findAll('h2').map(title => title.text())).toEqual(['Éditeur', 'Hébergement'])
+    expect(wrapper.find('h3').exists()).toBe(false)
+  })
 })

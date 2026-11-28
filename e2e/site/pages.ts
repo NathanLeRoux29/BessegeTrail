@@ -8,4 +8,8 @@ export const publicPages = [
   '/epreuves/trail-13',
   '/epreuves/randonnee',
   '/epreuves/marche-solidaire',
+  '/mentions-legales',
+  '/confidentialite',
+  // Page 404 (SOC-09).
+  '/page-inconnue',
 ]
