@@ -144,4 +144,30 @@ describe('protection de l’admin', async () => {
     expect(response.status).toBe(400)
     expect((await response.json()).message).toBe('Mot de passe actuel incorrect')
   })
+
+  it('CNT-02 / CNT-07 / CNT-13 : l’API enregistre un brouillon, refuse un contenu invalide (422) et une version dépassée (409)', async () => {
+    const { password, cookie: temporary } = await loginAs('ines@trail-besseges.fr')
+    const change = await fetch(url('/api/me/password'), {
+      method: 'POST',
+      headers: { 'cookie': temporary, 'origin': origin(), 'content-type': 'application/json' },
+      body: JSON.stringify({ currentPassword: password, newPassword: 'mon-nouveau-mot-de-passe' }),
+    })
+    const cookie = change.headers.getSetCookie()[0]!.split(';')[0]!
+    const headers = { cookie, 'origin': origin(), 'content-type': 'application/json' }
+
+    const block = await (await fetch(url('/api/blocks/home.contact'), { headers: { cookie } })).json()
+    const saved = await fetch(url('/api/blocks/home.contact'), { method: 'PUT', headers, body: JSON.stringify({ revision: block.revision, content: { visible: true, title: 'Écrivez-nous' } }) })
+    expect(saved.status).toBe(200)
+    expect(await saved.json()).toMatchObject({ revision: block.revision + 1 })
+
+    const invalid = await fetch(url('/api/blocks/home.contact'), { method: 'PUT', headers, body: JSON.stringify({ revision: block.revision + 1, content: { title: '' } }) })
+    expect(invalid.status).toBe(422)
+    expect((await invalid.json()).data).toEqual({ issues: [{ path: 'title', message: 'Ce champ est obligatoire' }] })
+
+    const stale = await fetch(url('/api/blocks/home.contact'), { method: 'PUT', headers, body: JSON.stringify({ revision: block.revision, content: { visible: true, title: 'Trop tard' } }) })
+    expect(stale.status).toBe(409)
+    expect((await stale.json()).message).toMatch(/^Ce contenu a été modifié par Paul à \d{1,2} h \d{2}\. Rechargez la page\.$/)
+
+    expect((await fetch(url('/api/blocks/home.inconnu'), { headers: { cookie } })).status).toBe(404)
+  })
 })
