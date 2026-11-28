@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { visibleRaces } from '../shared/content/races'
+import { gpxFileName, raceFigures, visibleRaces } from '../shared/content/races'
 import { contentWith } from './fixtures'
 
 describe('visibleRaces', () => {
@@ -13,5 +13,44 @@ describe('visibleRaces', () => {
 
     expect(races.map(race => race.slug)).toEqual(['trail-40', 'trail-13', 'marche-solidaire'])
     expect(races[0]).toMatchObject({ slug: 'trail-40', name: 'La Cévenole', distance: 40, type: 'Trail' })
+  })
+})
+
+describe('raceFigures', () => {
+  const race = visibleRaces(contentWith())[0]!
+
+  it('EPR-02 : distance, dénivelé positif, date et heure de départ, tarif', () => {
+    expect(raceFigures(race)).toEqual([
+      { label: 'Distance', value: '40 km' },
+      { label: 'Dénivelé positif', value: '1 900 m' },
+      { label: 'Départ samedi 17 avril', value: '7 h 30' },
+      { label: 'Tarif', value: '35 € en ligne' },
+    ])
+  })
+
+  it('EPR-02 : un chiffre clé vide n’est pas affiché', () => {
+    expect(raceFigures({ ...race, distance: null, elevationGain: null, price: '' }))
+      .toEqual([{ label: 'Départ samedi 17 avril', value: '7 h 30' }])
+  })
+
+  it('EPR-02 : un départ sans virgule reste entier', () => {
+    expect(raceFigures({ ...race, start: '7 h 30', distance: null, elevationGain: null, price: '' }))
+      .toEqual([{ label: 'Départ', value: '7 h 30' }])
+  })
+})
+
+describe('gpxFileName', () => {
+  const race = visibleRaces(contentWith())[0]!
+
+  it('EPR-05 : le GPX est téléchargé avec un nom lisible', () => {
+    expect(gpxFileName('Trail de Bessèges', race)).toBe('trail-de-besseges-40km.gpx')
+  })
+
+  it('EPR-05 : sans distance, le nom reprend l’épreuve', () => {
+    expect(gpxFileName('Trail de Bessèges', { ...race, distance: null })).toBe('trail-de-besseges-trail-40.gpx')
+  })
+
+  it('EPR-05 : une distance décimale garde un nom de fichier sûr', () => {
+    expect(gpxFileName('Trail de Bessèges', { ...race, distance: 13.5 })).toBe('trail-de-besseges-13-5km.gpx')
   })
 })

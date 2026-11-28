@@ -1,0 +1,20 @@
+<script setup lang="ts">
+import { races, type RaceSlug } from '#bessege/content/site'
+
+// Page d'une épreuve : rendue par le composant du layer, aussi utilisé par l'aperçu
+// de l'admin. Une épreuve inconnue renvoie une 404.
+const slug = String(useRoute().params.slug) as RaceSlug
+if (!races.some(race => race.slug === slug)) {
+  throw createError({ statusCode: 404, statusMessage: 'Épreuve introuvable', fatal: true })
+}
+const { data: content } = await usePublishedContent()
+const race = computed(() => content.value && { ...content.value[`race.${slug}`], slug })
+</script>
+
+<template>
+  <RacePage
+    v-if="race && content"
+    :race="race"
+    :event-name="content.settings.eventName"
+  />
+</template>
