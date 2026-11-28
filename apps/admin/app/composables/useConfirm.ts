@@ -5,6 +5,8 @@ export interface ConfirmRequest {
   title: string
   text: string
   confirm: string
+  // Libellé du refus, « Annuler » par défaut.
+  cancel?: string
 }
 
 // Côté navigateur seulement : jamais de demande pendant le rendu serveur.

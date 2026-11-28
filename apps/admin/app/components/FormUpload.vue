@@ -106,6 +106,7 @@ const altError = computed(() => props.issues.find(issue => issue.path === 'alt')
         >{{ formatSize(size) }}</span>
         <div class="media-actions">
           <AppButton
+            compact
             variant="outline"
             :disabled="progress !== null"
             @click="input?.click()"

@@ -12,6 +12,7 @@ export const editors = {
   compte: { email: 'compte-e2e@trail-besseges.fr', name: 'Dominique' },
   navigation: { email: 'navigation-e2e@trail-besseges.fr', name: 'Sacha' },
   editeur: { email: 'editeur-e2e@trail-besseges.fr', name: 'Alex' },
+  publication: { email: 'publication-e2e@trail-besseges.fr', name: 'Lou' },
 }
 
 export function temporaryPassword(key: keyof typeof editors): string {

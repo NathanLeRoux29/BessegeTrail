@@ -30,12 +30,16 @@ watch(request, async (value) => {
       </div>
       <div class="confirm-actions">
         <AppButton
+          compact
           variant="outline"
           @click="answer(false)"
         >
-          Annuler
+          {{ request.cancel ?? 'Annuler' }}
         </AppButton>
-        <AppButton @click="answer(true)">
+        <AppButton
+          compact
+          @click="answer(true)"
+        >
           {{ request.confirm }}
         </AppButton>
       </div>

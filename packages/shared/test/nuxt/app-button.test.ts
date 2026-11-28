@@ -18,6 +18,12 @@ describe('AppButton', () => {
     expect(button.classes()).toContain('button--primary')
   })
 
+  it('THM-03 : la taille compacte (barres du back-office) garde la variante', async () => {
+    const button = await mountSuspended(AppButton, { props: { variant: 'outline', compact: true }, slots: label })
+
+    expect(button.classes()).toEqual(expect.arrayContaining(['button--outline', 'button--compact']))
+  })
+
   it('THM-03 : sans destination, c’est un <button type="button">', async () => {
     const button = await mountSuspended(AppButton, { slots: label })
 

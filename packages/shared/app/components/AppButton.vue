@@ -21,7 +21,11 @@ const props = defineProps({
   // Lien hors du routeur (fichier à télécharger…) : un <a> simple.
   external: { type: Boolean, default: false },
   type: { type: String as PropType<'button' | 'submit'>, default: 'button' },
+  // Taille réduite, pour les barres d'outils du back-office (cible de 44 px gardée).
+  compact: { type: Boolean, default: false },
 })
+
+const classes = computed(() => ['button', `button--${props.variant}`, { 'button--compact': props.compact }])
 
 // Un autre site ou un fichier est un lien simple : NuxtLink intercepte le clic et
 // ferait perdre, par exemple, le nom de fichier de l'attribut download.
@@ -32,21 +36,21 @@ const href = computed(() => typeof props.to === 'string' && (props.external || /
   <a
     v-if="href"
     :href="href"
-    :class="['button', `button--${variant}`]"
+    :class="classes"
   >
     <slot />
   </a>
   <NuxtLink
     v-else-if="to"
     :to="to"
-    :class="['button', `button--${variant}`]"
+    :class="classes"
   >
     <slot />
   </NuxtLink>
   <button
     v-else
     :type="type"
-    :class="['button', `button--${variant}`]"
+    :class="classes"
   >
     <slot />
   </button>
@@ -74,6 +78,13 @@ const href = computed(() => typeof props.to === 'string' && (props.external || /
 
 .button:hover { transform: translateY(-2px); }
 
+.button--compact {
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 18px;
+  font-size: 1rem;
+}
+
 /* Orange, texte vert : jamais de texte clair sur l'orange. */
 .button--primary {
   color: var(--color-secondary);
@@ -93,4 +104,12 @@ const href = computed(() => typeof props.to === 'string' && (props.external || /
 }
 
 .button--outline:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+
+/* Bouton indisponible (back-office) : estompé, sans effet au survol. */
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+  box-shadow: none;
+  transform: none;
+}
 </style>

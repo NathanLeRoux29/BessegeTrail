@@ -162,6 +162,7 @@ async function remove(index: number) {
     </ol>
     <AppButton
       ref="addButton"
+      compact
       variant="outline"
       :disabled="max !== undefined && items.length >= max"
       @click="add"

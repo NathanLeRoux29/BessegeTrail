@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { sectionForms, sectionPaths } from '#bessege/content/forms'
-import { editorPages, type EditorSection } from '#bessege/content/pages'
-import { blockIssues } from '#bessege/content/validation'
+import { sectionForms } from '#bessege/content/forms'
+import { editorPages } from '#bessege/content/pages'
 import { editorMessage, previewMessage } from '~/utils/preview'
 
 // Écran d'édition d'une page (spec 06) : l'aperçu à gauche, le formulaire à
@@ -14,24 +13,46 @@ const page = editorPages.find(candidate => candidate.id === route.params.page)
 if (!page) throw createError({ statusCode: 404, statusMessage: 'Page inconnue', fatal: true })
 useHead({ title: `${page.label} · Back-office du Trail de Bessèges` })
 
-// Copie de travail des blocs de la page : le brouillon, ou à défaut la version
-// publiée. Le formulaire la modifie ; rien n'est enregistré sans action.
-const requestFetch = useRequestFetch()
-const { data: blocks } = await useAsyncData(`editor-${page.id}`, () => Promise.all(
-  page.keys.map(key => requestFetch<{ published: unknown, draft: unknown }>(`/api/blocks/${key}`)),
-))
-if (!blocks.value) throw createError({ statusCode: 503, statusMessage: 'Contenu indisponible', fatal: true })
-const working = reactive<Record<string, Record<string, unknown>>>(Object.fromEntries(
-  page.keys.map((key, index) => [key, structuredClone(blocks.value![index]!.draft ?? blocks.value![index]!.published) as Record<string, unknown>]),
-))
+const { working, issues, errorCount, sectionErrors, unsaved, hasDraft, status, busy, failure, save, publish, cancel } = await useEditorPage(page)
+const { confirm } = useConfirm()
 
-// EDI-11 : erreurs de la copie de travail, revalidée par le schéma de chaque bloc
-// à chaque saisie ; comptées par section et sur le bouton « Enregistrer ».
-const issues = computed(() => Object.fromEntries(page.keys.map(key => [key, blockIssues(key, working[key])])))
-const errorCount = computed(() => Object.values(issues.value).flat().length)
-function sectionErrors(section: EditorSection) {
-  const paths = sectionPaths(sectionForms[section.id] ?? [])
-  return issues.value[section.block]!.filter(issue => paths.some(path => issue.path === path || issue.path.startsWith(`${path}.`))).length
+// EDI-11 : avec des erreurs, rien n'est enregistré ; la première section fautive
+// s'ouvre et son premier champ invalide prend le focus.
+async function checkErrors(): Promise<boolean> {
+  if (!errorCount.value) return true
+  failure.value = `${errorCount.value} erreur${errorCount.value > 1 ? 's' : ''} à corriger avant d’enregistrer.`
+  const section = page!.sections.find(candidate => sectionErrors(candidate) > 0)
+  if (section && openSection.value !== section.id) {
+    openSection.value = section.id
+    sendFocus(true)
+  }
+  await nextTick()
+  document.querySelector<HTMLElement>('.form-pane [aria-invalid="true"]')?.focus()
+  return false
+}
+
+async function onSave() {
+  if (await checkErrors()) await save()
+}
+
+async function onPublish() {
+  if (!await checkErrors()) return
+  const confirmed = await confirm({
+    title: 'Publier cette page ?',
+    text: 'Les modifications seront visibles par tous les visiteurs du site.',
+    confirm: 'Publier',
+  })
+  if (confirmed) await publish()
+}
+
+async function onCancel() {
+  const confirmed = await confirm({
+    title: 'Annuler les modifications ?',
+    text: 'Les modifications non publiées de cette page seront perdues : la version en ligne sera rétablie.',
+    confirm: 'Annuler les modifications',
+    cancel: 'Garder les modifications',
+  })
+  if (confirmed) await cancel()
 }
 
 // EDI-02 : une seule section dépliée à la fois, la première à l'ouverture.
@@ -110,16 +131,47 @@ onBeforeUnmount(() => {
       <div>
         <span class="kind">{{ page!.kind }}</span>
         <h1>{{ page!.label }}</h1>
+        <!-- EDI-17 : état de la page et dernière action. -->
+        <div
+          class="status"
+          role="status"
+        >
+          <span :class="['badge', `badge--${status.tone}`]">{{ status.label }}</span>
+          <span class="status-detail">{{ status.detail }}</span>
+        </div>
       </div>
       <div class="actions">
-        <!-- Enregistrement : EDI-18 (#61). -->
+        <button
+          class="cancel"
+          type="button"
+          :disabled="busy || (!unsaved && !hasDraft)"
+          @click="onCancel"
+        >
+          Annuler les modifications
+        </button>
         <AppButton
+          compact
           variant="outline"
-          disabled
+          :disabled="busy || !unsaved"
+          @click="onSave"
         >
           {{ errorCount ? `Enregistrer (${errorCount} erreur${errorCount > 1 ? 's' : ''})` : 'Enregistrer le brouillon' }}
         </AppButton>
+        <AppButton
+          compact
+          :disabled="busy || (!unsaved && !hasDraft)"
+          @click="onPublish"
+        >
+          Publier
+        </AppButton>
       </div>
+      <p
+        v-if="failure"
+        class="failure"
+        role="alert"
+      >
+        {{ failure }}
+      </p>
     </header>
 
     <div class="editor-body">
@@ -216,11 +268,10 @@ onBeforeUnmount(() => {
 }
 
 .editor-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 14px;
   align-items: center;
-  justify-content: space-between;
   padding: 12px 20px;
   background: var(--color-background);
   border-bottom: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent);
@@ -230,6 +281,80 @@ onBeforeUnmount(() => {
   display: flex;
   gap: 8px;
   align-items: center;
+}
+
+.status {
+  display: flex;
+  margin-top: 4px;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+}
+
+.badge {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 3px 10px;
+  font-size: 0.78rem;
+  font-weight: 650;
+  white-space: nowrap;
+  border-radius: 99px;
+}
+
+.badge::before {
+  width: 7px;
+  height: 7px;
+  content: '';
+  background: currentColor;
+  border-radius: 99px;
+}
+
+.badge--ok {
+  color: var(--color-ok);
+  background: var(--color-ok-bg);
+}
+
+.badge--info {
+  color: var(--color-info);
+  background: var(--color-info-bg);
+}
+
+.badge--warn {
+  color: var(--color-warn);
+  background: var(--color-warn-bg);
+}
+
+.status-detail {
+  font-size: 0.8rem;
+  color: color-mix(in srgb, var(--color-text) 80%, transparent);
+}
+
+.cancel {
+  min-height: 44px;
+  padding: 0 12px;
+  font: 600 0.9rem var(--font-text);
+  color: var(--color-text);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+}
+
+.cancel:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.failure {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 10px 12px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--color-danger);
+  background: var(--color-danger-bg);
+  border-radius: 8px;
 }
 
 .kind {
