@@ -49,3 +49,17 @@ test.describe('sur mobile (375 px)', () => {
     await expect(page.getByRole('button', { name: 'Menu' })).toBeInViewport()
   })
 })
+
+test('INF-04 : sur la page Infos pratiques, seul son lien du menu est la page courante', async ({ page }) => {
+  await page.goto('/infos-pratiques')
+  const current = page.getByRole('navigation', { name: 'Navigation principale' }).locator('a[aria-current="page"]')
+
+  await expect(current).toHaveCount(1)
+  await expect(current).toHaveText('Infos pratiques')
+})
+
+test('INF-04 : sur l’accueil, aucun lien du menu n’est la page courante', async ({ page }) => {
+  await page.goto('/')
+
+  await expect(page.getByRole('navigation', { name: 'Navigation principale' }).locator('a[aria-current]')).toHaveCount(0)
+})

@@ -16,7 +16,7 @@ describe('hiddenMenuTargets', () => {
     expect(hiddenMenuTargets(contentWith(['race.trail-13']))).toEqual(['/epreuves/trail-13'])
   })
 
-  it('SOC-03 : une section masquée des Infos pratiques masque son ancre', () => {
+  it('SOC-03 / INF-03 : une section masquée des Infos pratiques masque son ancre', () => {
     expect(hiddenMenuTargets(contentWith(['infos.faq']))).toEqual(['/infos-pratiques#faq'])
   })
 

@@ -6,6 +6,7 @@ const { data: content } = await usePublishedContent()
 if (!content.value) throw createError({ statusCode: 503, statusMessage: 'Contenu indisponible', fatal: true })
 const published = content.value
 const hiddenTargets = hiddenMenuTargets(published)
+const route = useRoute()
 </script>
 
 <template>
@@ -19,6 +20,7 @@ const hiddenTargets = hiddenMenuTargets(published)
       :header="published.header"
       :register-url="published.settings.registerUrl"
       :hidden-targets="hiddenTargets"
+      :current-path="route.path"
     />
     <!-- Cible du lien d'évitement : chaque page rend son contenu ici. -->
     <main

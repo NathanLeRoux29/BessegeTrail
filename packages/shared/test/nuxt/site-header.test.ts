@@ -16,7 +16,7 @@ const header = blockSchemas.header.parse({
 })
 const registerUrl = 'https://www.example.org/inscriptions'
 
-type HeaderProps = { header?: typeof header, registerUrl?: string, hiddenTargets?: string[] }
+type HeaderProps = { header?: typeof header, registerUrl?: string, hiddenTargets?: string[], currentPath?: string }
 
 function mountHeader(props: HeaderProps = {}) {
   return mountSuspended(SiteHeader, { props: { header, registerUrl, ...props }, attachTo: document.body })
@@ -104,5 +104,19 @@ describe('SiteHeader', () => {
     await wrapper.get('nav li a').trigger('click')
 
     expect(toggle.attributes('aria-expanded')).toBe('false')
+  })
+
+  it('INF-04 : le lien de la page courante porte aria-current="page"', async () => {
+    const wrapper = await mountHeader({ currentPath: '/infos-pratiques' })
+
+    const current = wrapper.findAll('nav li a').filter(link => link.attributes('aria-current') === 'page')
+    expect(current.map(link => link.text())).toEqual(['Infos pratiques'])
+    expect(current[0]!.classes()).toContain('is-current')
+  })
+
+  it('INF-04 : sur l’accueil, les liens vers ses sections ne sont pas marqués comme page courante', async () => {
+    const wrapper = await mountHeader({ currentPath: '/' })
+
+    expect(wrapper.findAll('nav li a[aria-current]')).toHaveLength(0)
   })
 })

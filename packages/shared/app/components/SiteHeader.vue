@@ -10,12 +10,18 @@ const props = defineProps({
   registerUrl: { type: String, default: '' },
   // Cibles des sections et épreuves masquées (hiddenMenuTargets, SOC-03).
   hiddenTargets: { type: Array as PropType<string[]>, default: () => [] },
+  // Chemin de la page affichée, pour marquer son lien (INF-04).
+  currentPath: { type: String, default: '' },
 })
 
 const items = computed(() => props.header.menu.filter(item => !props.hiddenTargets.includes(item.target)))
 // Sans aucun lien, pas de bouton d'inscription.
 const ctaUrl = computed(() => props.header.cta.url || props.registerUrl)
 const isExternal = (target: string) => /^(https|mailto):/.test(target)
+// INF-04 : seul un lien vers une page (pas vers une ancre) peut être la page
+// courante. NuxtLink ne s'en charge pas : il ignore l'ancre et marquerait tous
+// les liens « /#… » sur l'accueil.
+const isCurrent = (target: string) => target === props.currentPath && !target.includes('#')
 
 // Menu replié sur petit écran (SOC-04).
 const navId = useId()
@@ -97,6 +103,8 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
             <NuxtLink
               v-else
               :to="item.target"
+              :class="{ 'is-current': isCurrent(item.target) }"
+              :aria-current="isCurrent(item.target) ? 'page' : undefined"
               @click="closeMenu"
             >
               {{ item.label }}
@@ -182,6 +190,9 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
   text-decoration: none;
   border-radius: 6px;
 }
+
+/* INF-04 : page courante soulignée. */
+.main-nav a.is-current { box-shadow: inset 0 -3px 0 var(--color-primary); }
 
 .main-nav a:hover { background: color-mix(in srgb, var(--color-background) 10%, transparent); }
 
