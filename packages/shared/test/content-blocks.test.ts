@@ -54,6 +54,14 @@ describe('schémas des blocs de contenu', () => {
       expect(blockSchemas['home.galerie'].safeParse({ photos: photos(31) }).success).toBe(false)
     })
 
+    it('INF-07 : Sur place accepte 9 blocs au plus, chacun avec une icône de la liste fixe', () => {
+      const infos = (n: number, icon = 'parking') => Array.from({ length: n }, (_, i) => ({ icon, title: `Info ${i}` }))
+
+      expect(blockSchemas['infos.pratiques'].safeParse({ items: infos(9) }).success).toBe(true)
+      expect(blockSchemas['infos.pratiques'].safeParse({ items: infos(10) }).success).toBe(false)
+      expect(blockSchemas['infos.pratiques'].safeParse({ items: infos(1, 'piscine') }).success).toBe(false)
+    })
+
     it('CNT-03 : la galerie refuse une 31e photo, la FAQ une 31e question et Sur place un 10e bloc', () => {
       const photos = (n: number) => Array.from({ length: n }, (_, i) => ({ src: `/uploads/${i}.webp`, alt: `Photo ${i}` }))
       const questions = (n: number) => Array.from({ length: n }, (_, i) => ({ question: `Question ${i} ?`, answer: '<p>Oui.</p>' }))

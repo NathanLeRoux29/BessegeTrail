@@ -56,4 +56,10 @@ describe('InfosPage', () => {
     expect(wrapper.find('h1').exists()).toBe(true)
     expect(wrapper.find('section.page-section').exists()).toBe(false)
   })
+
+  it('INF-07 : la section Sur place affiche ses blocs', async () => {
+    const wrapper = await mountInfos()
+
+    expect(wrapper.findAll('#pratiques .info-card')).toHaveLength(6)
+  })
 })

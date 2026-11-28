@@ -47,14 +47,24 @@ const dateAndPlace = computed(() => [props.content.settings.dateLabel, props.con
       </div>
     </section>
 
-    <!-- Contenu des sections à venir (#31 et #32). -->
-    <PageSection
+    <template
       v-for="section in sections"
       :key="section.key"
-      :anchor="section.anchor"
-      :title="content[section.key].title"
-      :background="section.background"
-    />
+    >
+      <PracticalSection
+        v-if="section.key === 'infos.pratiques'"
+        :block="content['infos.pratiques']"
+        :anchor="section.anchor"
+        :background="section.background"
+      />
+      <!-- Questions fréquentes à venir (#32). -->
+      <PageSection
+        v-else
+        :anchor="section.anchor"
+        :title="content[section.key].title"
+        :background="section.background"
+      />
+    </template>
   </div>
 </template>
 
