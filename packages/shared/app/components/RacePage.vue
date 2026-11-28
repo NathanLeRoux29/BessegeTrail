@@ -6,11 +6,15 @@ import { frenchNumber, gpxFileName, raceFigures, type VisibleRace } from '#besse
 // l'aperçu de l'admin avec les brouillons : bannière (EPR-01), chiffres clés
 // (EPR-02), parcours et informations complémentaires (EPR-03), tracé et profil
 // (EPR-04), encadré Inscription avec le GPX (EPR-05) et les boutons externes
-// (EPR-06 à EPR-08), lien vers toutes les épreuves (EPR-09).
+// (EPR-06 à EPR-08), lien vers toutes les épreuves (EPR-09), épreuves voisines
+// (EPR-10).
 const props = defineProps({
   race: { type: Object as PropType<VisibleRace>, required: true },
   // Nom de l'événement, pour le nom du GPX téléchargé.
   eventName: { type: String, required: true },
+  // Épreuves visibles voisines (EPR-10), absentes au bout de la liste.
+  previous: { type: Object as PropType<VisibleRace | null>, default: null },
+  next: { type: Object as PropType<VisibleRace | null>, default: null },
 })
 
 const figures = computed(() => raceFigures(props.race))
@@ -138,6 +142,31 @@ const maps = computed(() => [
           Télécharger le GPX
         </AppButton>
       </aside>
+    </div>
+
+    <div
+      v-if="previous || next"
+      class="container"
+    >
+      <nav
+        class="race-pager"
+        aria-label="Autres épreuves"
+      >
+        <NuxtLink
+          v-if="previous"
+          class="race-pager__previous"
+          :to="`/epreuves/${previous.slug}`"
+        >
+          <span><span aria-hidden="true">← </span>Épreuve précédente</span>{{ ' ' }}<strong>{{ previous.name }}</strong>
+        </NuxtLink>
+        <NuxtLink
+          v-if="next"
+          class="race-pager__next"
+          :to="`/epreuves/${next.slug}`"
+        >
+          <span>Épreuve suivante<span aria-hidden="true"> →</span></span>{{ ' ' }}<strong>{{ next.name }}</strong>
+        </NuxtLink>
+      </nav>
     </div>
   </div>
 </template>
@@ -352,6 +381,43 @@ h1 {
 .note {
   margin: 4px 0 0;
   font-size: 0.9rem;
+}
+
+/* EPR-10 */
+.race-pager {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  justify-content: space-between;
+  padding: 28px 0 clamp(64px, 9vw, 112px);
+  border-top: 1px solid var(--color-neutral);
+}
+
+.race-pager a {
+  display: grid;
+  gap: 2px;
+  color: var(--color-secondary);
+  text-decoration: none;
+}
+
+.race-pager a:hover strong { text-decoration: underline; }
+
+.race-pager span {
+  font-size: 0.85rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.race-pager strong {
+  font-family: var(--font-title);
+  font-size: 1.5rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.race-pager__next {
+  margin-left: auto;
+  text-align: right;
 }
 
 @media (max-width: 960px) {

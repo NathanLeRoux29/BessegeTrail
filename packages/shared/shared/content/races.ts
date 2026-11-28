@@ -11,6 +11,13 @@ export function visibleRaces(content: PublishedContent): VisibleRace[] {
     .filter(race => race.visible)
 }
 
+// Épreuves visibles qui précèdent et suivent une épreuve (EPR-10), null au bout.
+export function adjacentRaces(content: PublishedContent, slug: RaceSlug): { previous: VisibleRace | null, next: VisibleRace | null } {
+  const visible = visibleRaces(content)
+  const index = visible.findIndex(race => race.slug === slug)
+  return { previous: visible[index - 1] ?? null, next: index === -1 ? null : visible[index + 1] ?? null }
+}
+
 // Nombre écrit à la française (« 13,5 », « 1 900 »).
 export const frenchNumber = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 })
 

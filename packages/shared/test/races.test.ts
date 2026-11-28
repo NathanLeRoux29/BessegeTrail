@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { gpxFileName, raceFigures, visibleRaces } from '../shared/content/races'
+import { adjacentRaces, gpxFileName, raceFigures, visibleRaces } from '../shared/content/races'
 import { contentWith } from './fixtures'
 
 describe('visibleRaces', () => {
@@ -52,5 +52,26 @@ describe('gpxFileName', () => {
 
   it('EPR-05 : une distance décimale garde un nom de fichier sûr', () => {
     expect(gpxFileName('Trail de Bessèges', { ...race, distance: 13.5 })).toBe('trail-de-besseges-13-5km.gpx')
+  })
+})
+
+describe('adjacentRaces', () => {
+  it('EPR-10 : l’épreuve précédente et la suivante, dans l’ordre défini', () => {
+    const { previous, next } = adjacentRaces(contentWith(), 'trail-20')
+
+    expect(previous?.slug).toBe('trail-40')
+    expect(next?.slug).toBe('trail-13')
+  })
+
+  it('EPR-10 : la première n’a pas de précédente, la dernière pas de suivante', () => {
+    expect(adjacentRaces(contentWith(), 'trail-40').previous).toBeNull()
+    expect(adjacentRaces(contentWith(), 'marche-solidaire').next).toBeNull()
+  })
+
+  it('EPR-10 : une épreuve masquée est sautée', () => {
+    const { previous, next } = adjacentRaces(contentWith(['race.trail-20', 'race.trail-13']), 'randonnee')
+
+    expect(previous?.slug).toBe('trail-40')
+    expect(next?.slug).toBe('marche-solidaire')
   })
 })

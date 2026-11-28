@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { adjacentRaces } from '#bessege/content/races'
 import { races, type RaceSlug } from '#bessege/content/site'
 
 // Page d'une épreuve : rendue par le composant du layer, aussi utilisé par l'aperçu
@@ -12,6 +13,7 @@ if (content.value && !content.value[`race.${slug}`].visible) {
   throw createError({ statusCode: 404, statusMessage: 'Épreuve introuvable', fatal: true })
 }
 const race = computed(() => content.value && { ...content.value[`race.${slug}`], slug })
+const adjacent = computed(() => content.value ? adjacentRaces(content.value, slug) : { previous: null, next: null })
 </script>
 
 <template>
@@ -19,5 +21,7 @@ const race = computed(() => content.value && { ...content.value[`race.${slug}`],
     v-if="race && content"
     :race="race"
     :event-name="content.settings.eventName"
+    :previous="adjacent.previous"
+    :next="adjacent.next"
   />
 </template>

@@ -4,7 +4,8 @@ import { RacePage } from '#components'
 import { visibleRaces } from '../../shared/content/races'
 import { contentWith } from '../fixtures'
 
-const race = visibleRaces(contentWith())[0]!
+const races = visibleRaces(contentWith())
+const race = races[0]!
 
 function mountRace(overrides: Partial<typeof race> = {}) {
   return mountSuspended(RacePage, { props: { race: { ...race, ...overrides }, eventName: 'Trail de Bessèges' } })
@@ -104,5 +105,23 @@ describe('RacePage', () => {
     const link = wrapper.get('a.breadcrumb')
     expect(link.attributes('href')).toBe('/#epreuves')
     expect(link.text()).toBe('Toutes les épreuves')
+  })
+
+  it('EPR-10 : des liens mènent à l’épreuve précédente et à la suivante', async () => {
+    const wrapper = await mountSuspended(RacePage, { props: { race: races[1]!, previous: races[0]!, next: races[2]!, eventName: 'Trail de Bessèges' } })
+
+    const nav = wrapper.get('nav[aria-label="Autres épreuves"]')
+    const links = nav.findAll('a')
+    expect(links.map(link => link.attributes('href'))).toEqual(['/epreuves/trail-40', '/epreuves/trail-13'])
+    expect(links.map(link => link.text().replace(/\s+/g, ' '))).toEqual(['← Épreuve précédente La Cévenole', 'Épreuve suivante → La Bességeoise'])
+    expect(nav.findAll('[aria-hidden="true"]').map(arrow => arrow.text().trim())).toEqual(['←', '→'])
+  })
+
+  it('EPR-10 : sans épreuve voisine, pas de lien ni de navigation vide', async () => {
+    const first = await mountSuspended(RacePage, { props: { race: races[0]!, next: races[1]!, eventName: 'Trail de Bessèges' } })
+    const alone = await mountRace()
+
+    expect(first.findAll('nav[aria-label="Autres épreuves"] a')).toHaveLength(1)
+    expect(alone.find('nav[aria-label="Autres épreuves"]').exists()).toBe(false)
   })
 })
