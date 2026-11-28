@@ -12,6 +12,17 @@ export async function openEditorSession(browser: Browser, key: keyof typeof edit
   await page.getByLabel('Adresse e-mail').fill(editors[key].email)
   await page.getByLabel('Mot de passe', { exact: true }).fill(temporaryPassword(key))
   await page.getByRole('button', { name: 'Se connecter' }).click()
+
+  // Nouvelle tentative d'un test (CI) : le mot de passe a déjà été changé.
+  const refused = page.getByText('E-mail ou mot de passe incorrect')
+  await expect(page.getByLabel('Mot de passe actuel').or(refused)).toBeVisible()
+  if (await refused.isVisible()) {
+    await page.getByLabel('Mot de passe', { exact: true }).fill(password)
+    await page.getByRole('button', { name: 'Se connecter' }).click()
+    await expect(page).toHaveURL(/\/$/)
+    return { context, page }
+  }
+
   await page.getByLabel('Mot de passe actuel').fill(temporaryPassword(key))
   await page.getByLabel('Nouveau mot de passe', { exact: true }).fill(password)
   await page.getByLabel('Confirmer le nouveau mot de passe').fill(password)

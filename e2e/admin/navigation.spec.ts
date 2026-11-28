@@ -20,7 +20,8 @@ test('EDI-24 : la barre latérale mène à chaque page à modifier', async () =>
 
   await expect(nav.getByRole('link', { name: 'Tableau de bord' })).toHaveAttribute('aria-current', 'page')
   for (const label of ['Accueil', 'Infos pratiques', 'Trail 40 km', 'Marche solidaire', 'Mentions légales', 'Confidentialité', 'Header, footer et paramètres']) {
-    await expect(nav.getByRole('link', { name: label, exact: true })).toBeVisible()
+    // Les autres fichiers de tests, en parallèle, laissent des brouillons.
+    await expect(nav.getByRole('link', { name: new RegExp(`^${label}( \\(modifications non publiées\\))?$`) })).toBeVisible()
   }
   await expect(page.getByRole('link', { name: 'Voir le site (nouvel onglet)' })).toHaveAttribute('href', 'http://127.0.0.1:14000')
   await expect(page.getByRole('link', { name: 'Mon compte' })).toBeVisible()
@@ -30,12 +31,12 @@ test('EDI-24 : la barre latérale s’utilise au clavier', async () => {
   await page.goto('/')
   await page.getByRole('navigation', { name: 'Back-office' }).getByRole('link', { name: 'Tableau de bord' }).focus()
   await page.keyboard.press('Tab')
-  await expect(page.getByRole('link', { name: 'Accueil', exact: true })).toBeFocused()
+  await expect(page.getByRole('link', { name: /^Accueil( \(modifications non publiées\))?$/ })).toBeFocused()
   await page.keyboard.press('Tab')
   await page.keyboard.press('Enter')
 
   await expect(page).toHaveURL(/\/pages\/infos-pratiques$/)
-  await expect(page.getByRole('link', { name: 'Infos pratiques', exact: true })).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('link', { name: /^Infos pratiques( \(modifications non publiées\))?$/ })).toHaveAttribute('aria-current', 'page')
 })
 
 test('EDI-24 : une page qui a des modifications non publiées est signalée', async () => {
