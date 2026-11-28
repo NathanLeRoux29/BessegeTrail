@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { blockSchemas, type BlockKey } from './blocks'
+import { blockSchemas, infoIcons, type BlockKey } from './blocks'
 
 // Formulaires de l'éditeur (spec 06, EDI-10) : les champs de chaque section, par
 // identifiant de section (pages.ts). Le chemin désigne un champ du bloc
@@ -103,6 +103,27 @@ const buttonRow = (path: string, linkLabel: string, help?: string): RowField => 
   ],
 })
 
+// Référencement d'une page (titre et description dans les moteurs de recherche).
+const seoGroup: GroupField = {
+  type: 'group',
+  label: 'Référencement (Google)',
+  help: 'Vide : titre et description par défaut, tirés de la page.',
+  fields: [
+    { type: 'text', path: 'seo.title', label: 'Titre dans Google' },
+    { type: 'textarea', path: 'seo.description', label: 'Description dans Google', rows: 3 },
+  ],
+}
+
+const infoIconLabels: Record<typeof infoIcons[number], string> = {
+  lieu: 'Lieu',
+  parking: 'Parking',
+  dossard: 'Dossard',
+  horaire: 'Horaire',
+  douche: 'Douches',
+  restauration: 'Restauration',
+  info: 'Information',
+}
+
 export const sectionForms: Record<string, FormField[]> = {
   // Accueil (spec 02)
   'home.hero': [
@@ -157,9 +178,42 @@ export const sectionForms: Record<string, FormField[]> = {
     { type: 'note', text: 'L’adresse e-mail et les réseaux sociaux se modifient dans les paramètres généraux.', link: { label: 'Header, footer et paramètres', to: '/pages/elements-communs' } },
   ],
   // Infos pratiques (spec 10)
-  'infos.page': [title('Titre de la page')],
-  'infos.pratiques': [title()],
-  'infos.faq': [title()],
+  'infos.page': [
+    title('Titre de la page'),
+    { type: 'textarea', path: 'intro', label: 'Texte d’introduction', rows: 3 },
+    seoGroup,
+  ],
+  'infos.pratiques': [
+    title(),
+    {
+      type: 'list',
+      path: 'items',
+      label: 'Blocs d’information',
+      item: { name: 'bloc', title: 'title' },
+      fields: [
+        { type: 'select', path: 'icon', label: 'Icône', options: infoIcons.map(icon => [icon, infoIconLabels[icon]] as const) },
+        { type: 'text', path: 'title', label: 'Titre' },
+        { type: 'textarea', path: 'text', label: 'Texte', rows: 3 },
+      ],
+    },
+    { type: 'text', path: 'address', label: 'Adresse du lieu de départ' },
+    { type: 'url', path: 'mapUrl', label: 'Lien « Voir sur la carte »', help: 'Copiez le lien de partage Google Maps ou OpenStreetMap.' },
+    { type: 'file', path: 'rules', label: 'Règlement (PDF)', upload: 'pdf' },
+  ],
+  'infos.faq': [
+    title(),
+    {
+      type: 'list',
+      path: 'items',
+      label: 'Questions',
+      item: { name: 'question', feminine: true, title: 'question' },
+      collapsed: true,
+      fields: [
+        { type: 'text', path: 'question', label: 'Question' },
+        { type: 'rich', path: 'answer', label: 'Réponse' },
+      ],
+    },
+  ],
   'general': [{ type: 'text', path: 'name', label: 'Nom de l’épreuve' }],
   'page.mentions-legales': [title()],
   'page.confidentialite': [title()],

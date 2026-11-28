@@ -24,6 +24,8 @@ async function open(section: string) {
 }
 const field = (label: string) => form().getByLabel(new RegExp(`^${label}`))
 
+// Quitte l'éditeur sans enregistrer : la navigation complète ne passe pas par
+// le routeur, Playwright accepte la confirmation du navigateur (EDI-21).
 async function leaveWithoutSaving() {
   await page.goto('/')
 }
@@ -103,5 +105,58 @@ test('accueil : une modification s’enregistre en brouillon', async () => {
   await page.reload()
   await open('Bénévoles')
   await expect(field('Texte du bouton')).toHaveValue('Je deviens bénévole !')
+  await leaveWithoutSaving()
+})
+
+test('infos pratiques : l’en-tête, Sur place et la FAQ se modifient', async () => {
+  await page.goto('/pages/infos-pratiques')
+  await expect(preview().locator('.page-hero h1')).toBeVisible()
+
+  await open('En-tête de la page')
+  await field('Titre de la page').fill('Avant le départ')
+  await field('Texte d’introduction').fill('Tout ce qu’il faut savoir.')
+  await expect(preview().locator('.page-hero h1')).toHaveText('Avant le départ')
+  await expect(preview().locator('.page-hero')).toContainText('Tout ce qu’il faut savoir.')
+
+  await open('Sur place')
+  const blocks = form().getByRole('group', { name: /^Blocs d’information/ })
+  await blocks.getByRole('button', { name: 'Ajouter un bloc' }).click()
+  const added = blocks.getByRole('listitem').last()
+  await added.getByLabel(/^Icône/).selectOption('Douches')
+  await added.getByLabel(/^Titre/).fill('Vestiaires')
+  await added.getByLabel(/^Texte/).fill('Douches chaudes au gymnase.')
+  await expect(preview().locator('#pratiques')).toContainText('Vestiaires')
+  await expect(preview().locator('#pratiques')).toContainText('Douches chaudes au gymnase.')
+  await field('Adresse du lieu de départ').fill('Place de la Mairie, 30160 Bessèges')
+  await expect(preview().locator('#pratiques address')).toContainText('Place de la Mairie, 30160 Bessèges')
+
+  const rules = form().getByRole('group', { name: 'Règlement (PDF)' })
+  const chooser = page.waitForEvent('filechooser')
+  await rules.getByRole('button', { name: /^Remplacer/ }).click()
+  await (await chooser).setFiles('packages/shared/public/demo/fichiers/reglement-trail-besseges-2027.pdf')
+  await expect(rules.getByRole('link')).toHaveAttribute('href', /^\/uploads\/fichiers\/[0-9a-f]+\.pdf$/)
+  await expect(preview().locator('#pratiques a[href^="/uploads/fichiers/"]')).toHaveCount(1)
+
+  await open('Questions fréquentes')
+  const questions = form().getByRole('group', { name: /^Questions/ })
+  await questions.getByRole('listitem').first().getByRole('button', { expanded: false }).first().click()
+  await questions.getByRole('listitem').first().getByLabel(/^Question/).fill('Faut-il un certificat médical ?')
+  await expect(preview().locator('#faq')).toContainText('Faut-il un certificat médical ?')
+
+  await page.getByRole('button', { name: 'Enregistrer le brouillon' }).click()
+  await expect(page.getByRole('status', { name: 'État de la page' })).toContainText('Modifications non publiées')
+  await page.reload()
+  await open('En-tête de la page')
+  await expect(field('Titre de la page')).toHaveValue('Avant le départ')
+})
+
+test('infos pratiques : Sur place et la FAQ ont un interrupteur ; masquer la FAQ la retire de l’aperçu', async () => {
+  await page.goto('/pages/infos-pratiques')
+  await expect(form().getByRole('switch')).toHaveCount(2)
+  await expect(preview().locator('#faq')).toBeAttached()
+
+  await form().getByRole('switch', { name: /^Questions fréquentes :/ }).uncheck()
+
+  await expect(preview().locator('#faq')).toHaveCount(0)
   await leaveWithoutSaving()
 })
