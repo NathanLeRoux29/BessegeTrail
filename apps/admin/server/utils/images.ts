@@ -12,14 +12,14 @@ const widths = [480, 960, 1600] as const
 const acceptedFormats = new Set(['jpeg', 'png', 'webp'])
 
 export class FileTooLargeError extends Error {
-  constructor() {
-    super('Fichier trop lourd : 10 Mo au plus')
+  constructor(message = 'Fichier trop lourd : 10 Mo au plus') {
+    super(message)
   }
 }
 
 export class UnsupportedFileError extends Error {
-  constructor() {
-    super('Format non accepté : JPEG, PNG ou WebP')
+  constructor(message = 'Format non accepté : JPEG, PNG ou WebP') {
+    super(message)
   }
 }
 

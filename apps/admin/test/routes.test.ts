@@ -226,5 +226,15 @@ describe('protection de l’admin', async () => {
     const rejected = await upload(new Blob(['pas une image'], { type: 'image/jpeg' }), 'faux.jpg')
     expect(rejected.status).toBe(415)
     expect((await rejected.json()).message).toBe('Format non accepté : JPEG, PNG ou WebP')
+
+    // CNT-21 : un règlement PDF, servi ensuite par le site et l'admin.
+    const form = new FormData()
+    form.append('file', new Blob(['%PDF-1.7\nrèglement'], { type: 'application/pdf' }), 'reglement.pdf')
+    const pdf = await fetch(url('/api/uploads/pdf'), { method: 'POST', headers: { cookie, origin: origin() }, body: form })
+    const { src, size } = await pdf.json()
+    expect(size).toBe(Buffer.byteLength('%PDF-1.7\nrèglement'))
+    expect((await fetch(url(src))).headers.get('content-type')).toBe('application/pdf')
+
+    expect((await fetch(url('/api/uploads/inconnu'), { method: 'POST', headers: { cookie, origin: origin() }, body: new FormData() })).status).toBe(404)
   })
 })

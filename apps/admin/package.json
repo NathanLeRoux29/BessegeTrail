@@ -14,6 +14,7 @@
     "@adonisjs/hash": "^9.1.1",
     "better-sqlite3": "^13.2.0",
     "drizzle-orm": "catalog:",
+    "fast-xml-parser": "^5.12.1",
     "nuxt": "catalog:",
     "nuxt-auth-utils": "^0.6.2",
     "sharp": "^0.35.5",

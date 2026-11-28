@@ -113,8 +113,9 @@ dans `public/demo/CREDITS.md`.
   EXIF (dont la position GPS). Les trois fichiers ont le même nom suivi de `-480`,
   `-960` ou `-1600` ; le contenu désigne la version 960 et enregistre les
   dimensions de la plus grande (attributs `width` et `height`, SOC-12).
-- **CNT-20** — Logos acceptés : PNG, WebP ou SVG. Les SVG sont assainis (aucun
-  script ni lien externe).
+- **CNT-20** — Logos acceptés : PNG, WebP ou SVG. Ils sont convertis en image
+  WebP (256 px de haut au plus, transparence gardée) : un SVG est rendu en image,
+  aucun script ni lien externe ne peut donc subsister.
 - **CNT-21** — PDF accepté pour le règlement, ≤ 10 Mo.
 - **CNT-22** — GPX accepté, ≤ 5 Mo, uniquement si le fichier est un XML valide dont
   la racine est `<gpx>`.
