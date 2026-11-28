@@ -62,6 +62,12 @@ describe('sections de l’éditeur', () => {
     })
   })
 
+  it('EDI-07 : chaque section a sa cible dans l’aperçu (sélecteur CSS)', () => {
+    for (const page of editorPages) {
+      for (const section of page.sections) expect(section.preview, `${page.id} › ${section.id}`).toMatch(/^[#.a-z]/)
+    }
+  })
+
   it('une page inconnue n’a pas de sections', () => {
     expect(pageSections('inconnue')).toBeNull()
   })

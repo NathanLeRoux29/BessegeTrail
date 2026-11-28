@@ -27,23 +27,60 @@ const working = reactive<Record<string, Record<string, unknown>>>(Object.fromEnt
 const openSection = ref<string | null>(page.sections[0]!.id)
 function toggle(id: string) {
   openSection.value = openSection.value === id ? null : id
+  sendFocus(true)
 }
 
 // EDI-05 : l'aperçu reçoit la copie de travail à chaque saisie, et quand il
 // annonce qu'il est prêt (il a pu se charger avant l'éditeur, ou après).
 const frame = ref<HTMLIFrameElement>()
+function post(message: Record<string, unknown>) {
+  frame.value?.contentWindow?.postMessage({ source: editorMessage, ...message }, location.origin)
+}
 function sendPreview() {
-  frame.value?.contentWindow?.postMessage({ source: editorMessage, content: JSON.parse(JSON.stringify(working)) }, location.origin)
+  post({ type: 'content', content: JSON.parse(JSON.stringify(working)) })
+}
+// EDI-07 : la section dépliée est mise en évidence dans l'aperçu, qui défile
+// jusqu'à elle quand l'éditeur la déplie.
+function sendFocus(scroll: boolean) {
+  const section = page!.sections.find(candidate => candidate.id === openSection.value)
+  post({ type: 'focus', target: section ? { selector: section.preview, label: section.label } : null, scroll })
 }
 function onMessage(event: MessageEvent) {
-  if (event.origin === location.origin && event.source === frame.value?.contentWindow && event.data?.source === previewMessage) sendPreview()
+  if (event.origin !== location.origin || event.source !== frame.value?.contentWindow || event.data?.source !== previewMessage) return
+  sendPreview()
+  sendFocus(false)
 }
 watch(working, sendPreview, { deep: true })
+
+// EDI-06 : largeur ordinateur (1280 px, réduite pour tenir dans la colonne) ou
+// mobile (390 px).
+const device = ref<'desktop' | 'mobile'>('desktop')
+const stage = ref<HTMLElement>()
+const stageSize = reactive({ width: 0, height: 0 })
+let observer: ResizeObserver | undefined
+const frameStyle = computed(() => {
+  if (!stageSize.width) return undefined
+  const width = stageSize.width - 32
+  const height = stageSize.height - 32
+  if (device.value === 'mobile') return { width: '390px', height: `${height - 20}px` }
+  const scale = Math.min(1, width / 1280)
+  return { width: '1280px', height: `${height / scale}px`, transform: `scale(${scale})` }
+})
+
 onMounted(() => {
   window.addEventListener('message', onMessage)
   sendPreview()
+  sendFocus(false)
+  observer = new ResizeObserver(([entry]) => {
+    stageSize.width = entry!.contentRect.width
+    stageSize.height = entry!.contentRect.height
+  })
+  observer.observe(stage.value!)
 })
-onBeforeUnmount(() => window.removeEventListener('message', onMessage))
+onBeforeUnmount(() => {
+  window.removeEventListener('message', onMessage)
+  observer?.disconnect()
+})
 </script>
 
 <template>
@@ -58,11 +95,44 @@ onBeforeUnmount(() => window.removeEventListener('message', onMessage))
         class="preview-pane"
         aria-label="Aperçu"
       >
-        <iframe
-          ref="frame"
-          :src="`/apercu/${page!.id}`"
-          title="Aperçu de la page avec les modifications en cours"
-        />
+        <div class="preview-toolbar">
+          <div
+            class="segmented"
+            role="group"
+            aria-label="Taille de l’aperçu"
+          >
+            <button
+              type="button"
+              :aria-pressed="device === 'desktop'"
+              @click="device = 'desktop'"
+            >
+              <AdminIcon name="desktop" />Ordinateur
+            </button>
+            <button
+              type="button"
+              :aria-pressed="device === 'mobile'"
+              @click="device = 'mobile'"
+            >
+              <AdminIcon name="mobile" />Mobile
+            </button>
+          </div>
+        </div>
+        <div
+          ref="stage"
+          class="preview-stage"
+        >
+          <div
+            class="preview-frame"
+            :class="{ 'preview-frame--mobile': device === 'mobile' }"
+            :style="frameStyle"
+          >
+            <iframe
+              ref="frame"
+              :src="`/apercu/${page!.id}`"
+              title="Aperçu de la page avec les modifications en cours"
+            />
+          </div>
+        </div>
       </section>
 
       <section
@@ -153,13 +223,86 @@ h2 { font-size: 1.05rem; }
 }
 
 .preview-pane {
-  display: flex;
+  display: grid;
+  grid-template-rows: auto 1fr;
   min-width: 0;
+  min-height: 0;
   background: color-mix(in srgb, var(--color-neutral) 80%, var(--color-text));
 }
 
+.preview-toolbar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 16px;
+  background: color-mix(in srgb, var(--color-neutral) 60%, var(--color-background));
+  border-bottom: 1px solid color-mix(in srgb, var(--color-text) 18%, transparent);
+}
+
+.segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  background: color-mix(in srgb, var(--color-neutral) 70%, var(--color-background));
+  border-radius: 9px;
+}
+
+.segmented button {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 34px;
+  padding: 6px 12px;
+  font: 600 0.84rem var(--font-text);
+  color: color-mix(in srgb, var(--color-text) 80%, transparent);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+}
+
+.segmented button[aria-pressed='true'] {
+  color: var(--color-text);
+  background: var(--color-background);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--color-text) 12%, transparent);
+}
+
+.segmented :deep(.admin-icon) {
+  width: 15px;
+  height: 15px;
+}
+
+/* La page s'affiche à sa largeur réelle, réduite pour tenir dans la colonne. */
+.preview-stage {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  min-height: 0;
+  padding: 16px;
+  overflow: hidden;
+}
+
+.preview-frame {
+  flex: none;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--color-background);
+  border-radius: 8px;
+  box-shadow: 0 8px 30px color-mix(in srgb, var(--color-text) 15%, transparent);
+  transform-origin: top center;
+}
+
+.preview-frame--mobile {
+  box-sizing: content-box;
+  border: 10px solid var(--color-text);
+  border-radius: 32px;
+}
+
 iframe {
-  flex: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
   border: 0;
 }
 

@@ -17,9 +17,45 @@ const { data } = await useFetch<PublishedContent>('/api/content', { key: 'previe
 if (!data.value) throw createError({ statusCode: 503, statusMessage: 'Contenu indisponible', fatal: true })
 const content = shallowRef(data.value)
 
-function onMessage(event: MessageEvent) {
+// EDI-07 : section dépliée dans l'éditeur, encadrée par-dessus la page (les
+// composants du site restent intacts).
+const target = ref<{ selector: string, label: string } | null>(null)
+const box = ref<{ top: number, left: number, width: number, height: number } | null>(null)
+
+function measure() {
+  const element = target.value && document.querySelector(target.value.selector)
+  if (!element) {
+    box.value = null
+    return
+  }
+  const rect = element.getBoundingClientRect()
+  box.value = { top: rect.top + window.scrollY, left: rect.left + window.scrollX, width: rect.width, height: rect.height }
+}
+
+// Défilement de la fenêtre de l'aperçu seulement : scrollIntoView ferait aussi
+// défiler l'éditeur. Le header du site reste collé en haut : on le décale.
+function scrollToTarget(smooth = true) {
+  if (!box.value) return
+  const header = document.querySelector('.site-header')
+  const offset = target.value?.selector === '.site-header' ? box.value.top : (header?.getBoundingClientRect().height ?? 0)
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  window.scrollTo({ top: Math.max(0, box.value.top - offset), behavior: smooth && !reduced ? 'smooth' : 'auto' })
+}
+
+// Passage d'ordinateur à mobile (EDI-06) : la page se réorganise, l'aperçu revient
+// sur la section en cours.
+function onResize() {
+  measure()
+  scrollToTarget(false)
+}
+
+async function onMessage(event: MessageEvent) {
   if (event.origin !== location.origin || event.source !== window.parent || event.data?.source !== editorMessage) return
-  content.value = previewContent(content.value, event.data.content)
+  if (event.data.type === 'content') content.value = previewContent(content.value, event.data.content)
+  if (event.data.type === 'focus') target.value = event.data.target
+  await nextTick()
+  measure()
+  if (event.data.type === 'focus' && event.data.scroll) scrollToTarget()
 }
 
 // EDI-09 : aucun lien ne navigue, l'éditeur reste sur sa page.
@@ -27,20 +63,59 @@ function blockLinks(event: Event) {
   if (event.target instanceof Element && event.target.closest('a')) event.preventDefault()
 }
 
+let observer: ResizeObserver | undefined
 onMounted(() => {
   window.addEventListener('message', onMessage)
   document.addEventListener('click', blockLinks, true)
+  window.addEventListener('scroll', measure, { passive: true })
+  window.addEventListener('resize', onResize)
+  observer = new ResizeObserver(measure)
+  observer.observe(document.body)
   window.parent.postMessage({ source: previewMessage, type: 'ready' }, location.origin)
 })
 onBeforeUnmount(() => {
   window.removeEventListener('message', onMessage)
   document.removeEventListener('click', blockLinks, true)
+  window.removeEventListener('scroll', measure)
+  window.removeEventListener('resize', onResize)
+  observer?.disconnect()
 })
 </script>
 
 <template>
-  <PagePreview
-    :page="id"
-    :content="content"
-  />
+  <div>
+    <PagePreview
+      :page="id"
+      :content="content"
+    />
+    <div
+      v-if="target && box"
+      class="preview-highlight"
+      :style="{ top: `${box.top}px`, left: `${box.left}px`, width: `${box.width}px`, height: `${box.height}px` }"
+      aria-hidden="true"
+    >
+      <span>En cours de modification : {{ target.label }}</span>
+    </div>
+  </div>
 </template>
+
+<style scoped>
+.preview-highlight {
+  position: absolute;
+  z-index: 1000;
+  pointer-events: none;
+  border: 3px solid var(--color-primary);
+  border-radius: var(--radius);
+}
+
+.preview-highlight span {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 4px 10px;
+  font: 700 0.8rem var(--font-text);
+  color: var(--color-secondary);
+  background: var(--color-primary);
+  border-radius: 99px;
+}
+</style>

@@ -89,6 +89,39 @@ test('EDI-09 : un clic sur un lien de l’aperçu ne navigue pas', async () => {
   expect(context.pages()).toHaveLength(1)
 })
 
+test('EDI-06 : l’aperçu bascule entre la largeur ordinateur (1280 px) et mobile (390 px)', async () => {
+  await page.goto('/pages/accueil')
+  await expect(preview().locator('#presentation h2')).toBeVisible()
+  const sizes = page.getByRole('group', { name: 'Taille de l’aperçu' })
+  const width = () => page.frame({ url: /\/apercu\/accueil$/ })!.evaluate(() => window.innerWidth)
+
+  await expect(sizes.getByRole('button', { name: 'Ordinateur' })).toHaveAttribute('aria-pressed', 'true')
+  expect(await width()).toBe(1280)
+  const desktop = await page.locator('iframe').boundingBox()
+  expect(desktop!.width).toBeLessThan(1280)
+
+  await sizes.getByRole('button', { name: 'Mobile' }).click()
+
+  await expect(sizes.getByRole('button', { name: 'Mobile' })).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(width).toBe(390)
+})
+
+test('EDI-07 : déplier une section fait défiler l’aperçu jusqu’à elle et la met en évidence', async () => {
+  await page.goto('/pages/accueil')
+  await expect(preview().locator('#galerie h2')).toBeAttached()
+
+  await page.getByRole('region', { name: 'Formulaire' }).getByRole('button', { name: 'Galerie' }).click()
+
+  await expect(preview().getByText('En cours de modification : Galerie')).toBeVisible()
+  await expect.poll(() => preview().locator('#galerie').evaluate(element => element.getBoundingClientRect().top)).toBeLessThan(200)
+  await expect(preview().locator('#galerie h2')).toBeInViewport()
+
+  await page.getByRole('group', { name: 'Taille de l’aperçu' }).getByRole('button', { name: 'Mobile' }).click()
+
+  await expect(preview().locator('#galerie h2')).toBeInViewport()
+  await page.getByRole('group', { name: 'Taille de l’aperçu' }).getByRole('button', { name: 'Ordinateur' }).click()
+})
+
 test('une page inconnue de l’éditeur répond 404', async () => {
   const response = await page.goto('/pages/inconnue')
 

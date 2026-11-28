@@ -11,6 +11,10 @@ export interface EditorSection {
   // Interrupteur « Visible / Masquée » (EDI-12) : sur la section qui porte le
   // champ `visible` du bloc.
   hideable: boolean
+  // Partie de l'aperçu qui affiche la section (sélecteur CSS), mise en évidence
+  // quand la section est dépliée (EDI-07). Les composants du site n'ont pas de
+  // marqueur propre à l'éditeur.
+  preview: string
 }
 
 // Pages de l'éditeur (CNT-09) : chacune regroupe ses blocs, publiés ou annulés
@@ -43,33 +47,36 @@ function page(id: string, label: string, kind: EditorPage['kind'], sections: Edi
   return { id, label, kind, keys: [...new Set(sections.map(section => section.block))], sections }
 }
 
-function section(block: BlockKey, label: string, hideable = false, id: string = block): EditorSection {
-  return { id, label, block, hideable }
+function section(block: BlockKey, label: string, preview: string, { hideable = false, id = block as string } = {}): EditorSection {
+  return { id, label, block, hideable, preview }
 }
+
+// Ancre de la section sur la page (ACC-03) : « home.galerie » → « #galerie ».
+const anchor = (key: BlockKey) => `#${key.slice(key.indexOf('.') + 1)}`
 
 export const editorPages: EditorPage[] = [
   page('accueil', 'Accueil', 'Page', [
-    section('home.hero', 'Bannière'),
-    ...homeSectionKeys.map(key => section(key, homeLabels[key], key !== 'home.epreuves')),
+    section('home.hero', 'Bannière', '#accueil'),
+    ...homeSectionKeys.map(key => section(key, homeLabels[key], anchor(key), { hideable: key !== 'home.epreuves' })),
   ]),
   page('infos-pratiques', 'Infos pratiques', 'Page', [
-    section('infos.page', 'En-tête de la page'),
-    ...infosSectionKeys.map(key => section(key, infosLabels[key], true)),
+    section('infos.page', 'En-tête de la page', '.page-hero'),
+    ...infosSectionKeys.map(key => section(key, infosLabels[key], anchor(key), { hideable: true })),
   ]),
   ...races.map(({ slug, name }) => {
     const key = `race.${slug}` as const
     return page(`epreuve-${slug}`, name, 'Épreuve', [
-      section(key, 'Informations générales', true, 'general'),
-      section(key, 'Parcours', false, 'parcours'),
-      section(key, 'Inscription et résultats', false, 'liens'),
+      section(key, 'Informations générales', '.race-hero', { hideable: true, id: 'general' }),
+      section(key, 'Parcours', '.race-layout > :first-child', { id: 'parcours' }),
+      section(key, 'Inscription et résultats', '.race-aside', { id: 'liens' }),
     ])
   }),
-  page('mentions-legales', 'Mentions légales', 'Page légale', [section('page.mentions-legales', 'Contenu')]),
-  page('confidentialite', 'Confidentialité', 'Page légale', [section('page.confidentialite', 'Contenu')]),
+  page('mentions-legales', 'Mentions légales', 'Page légale', [section('page.mentions-legales', 'Contenu', '#contenu')]),
+  page('confidentialite', 'Confidentialité', 'Page légale', [section('page.confidentialite', 'Contenu', '#contenu')]),
   page('elements-communs', 'Header, footer et paramètres', 'Éléments communs', [
-    section('settings', 'Paramètres généraux'),
-    section('header', 'Header'),
-    section('footer', 'Footer'),
+    section('settings', 'Paramètres généraux', '#accueil'),
+    section('header', 'Header', '.site-header'),
+    section('footer', 'Footer', '.site-footer'),
   ]),
 ]
 

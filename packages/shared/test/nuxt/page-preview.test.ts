@@ -1,6 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
 import { PagePreview } from '#components'
+import { editorPages } from '../../shared/content/pages'
 import { contentWith } from '../fixtures'
 
 function mountPreview(page: string, overrides: Partial<Record<string, object>> = {}) {
@@ -32,5 +33,14 @@ describe('PagePreview', () => {
 
     expect(wrapper.get('header').text()).toContain('Trail des Cévennes')
     expect(wrapper.find('#presentation').exists()).toBe(true)
+  })
+
+  it('EDI-07 : chaque section de l’éditeur a sa cible dans l’aperçu de sa page', async () => {
+    for (const page of editorPages) {
+      const wrapper = await mountSuspended(PagePreview, { props: { page: page.id, content: contentWith() } })
+      for (const section of page.sections) {
+        expect(wrapper.findAll(section.preview), `${page.id} › ${section.label}`).toHaveLength(1)
+      }
+    }
   })
 })
