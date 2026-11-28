@@ -98,13 +98,18 @@ dépendance ou la configuration d'une app change.
   `expectNoSeriousViolations` (`e2e/axe.ts`). **Toute nouvelle page du site
   s'ajoute à `e2e/site/pages.ts`** : `accessibilite.spec.ts` y vérifie le socle
   (SOC-10, 11, 15 à 17, 19, 20 : débordement, cibles de 44 px, titres, focus…).
+- Admin : toute page demande une session (`app/middleware/auth.global.ts`) et
+  s'ajoute à `e2e/admin/pages.ts` ; toute route `server/api` répond 401 sans session
+  (`server/middleware/session.ts`, vérifié pour chaque fichier par
+  `apps/admin/test/routes.test.ts`), sauf celles de `isPublicApi`. Les écritures
+  d'une autre origine sont refusées (`server/middleware/origin.ts`).
 - Pages du site : le layout fournit le lien « Aller au contenu » et
   `<main id="contenu">` ; une page n'a pas de `<main>`, mais un seul `h1`. Chaque
   page appelle `usePageSeo(pageSeo(content, …))` (titre, description, Open Graph,
   canonique ; domaine dans `NUXT_PUBLIC_SITE_URL`). Erreurs : `apps/site/app/error.vue`.
 - Couverture (DEP-08) : 80 % minimum sur `packages/shared` et `apps/admin/server`.
-  Un fichier de route ou de plugin (`server/api`, `server/routes`,
-  `server/plugins`) reste mince : il valide l'entrée, appelle une fonction de
+  Un fichier de route, de middleware ou de plugin (`server/api`, `server/routes`,
+  `server/middleware`, `server/plugins`) reste mince : il valide l'entrée, appelle une fonction de
   `server/utils` (testée unitairement) et rend le résultat. Il n'est pas compté
   dans la couverture, mais il a ses tests d'intégration.
 - CI (`.github/workflows/ci.yml`) : jobs `lint` (avec commitlint), `typecheck`, `test`, `build`,
