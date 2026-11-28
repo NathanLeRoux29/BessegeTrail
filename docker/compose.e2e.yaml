@@ -14,8 +14,10 @@ services:
     ports:
       - 127.0.0.1:14000:3000
     volumes:
-      # Base créée et remplie (contenu de démo) par l'admin, lue par le site.
+      # Base créée et remplie (contenu de démo) par l'admin, lue par le site, comme
+      # les fichiers envoyés depuis l'admin.
       - data:/data:ro
+      - uploads:/uploads:ro
     depends_on:
       admin:
         condition: service_healthy
@@ -34,6 +36,8 @@ services:
       NUXT_APP_SECRET: secret-de-test-e2e-de-l-admin-assez-long-pour-sceller
     volumes:
       - data:/data
+      - uploads:/uploads
 
 volumes:
   data:
+  uploads:

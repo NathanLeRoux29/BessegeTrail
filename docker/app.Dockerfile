@@ -30,10 +30,11 @@ LABEL org.opencontainers.image.source="https://github.com/NathanLeRoux29/Bessege
 ENV NODE_ENV=production \
     PORT=3000 \
     NUXT_APP_VERSION="${VERSION}" \
-    NUXT_DATABASE_PATH=/data/bessege.sqlite
-# Dossier de la base SQLite (volume en production) : l'admin y crée la base,
-# le site la lit (volume monté en lecture seule).
-RUN mkdir /data && chown node:node /data
+    NUXT_DATABASE_PATH=/data/bessege.sqlite \
+    NUXT_UPLOADS_DIR=/uploads
+# Dossiers de la base SQLite et des fichiers envoyés (volumes en production) :
+# l'admin y écrit, le site les lit (volumes montés en lecture seule).
+RUN mkdir /data /uploads && chown node:node /data /uploads
 WORKDIR /app
 # Fichiers appartenant à root, en lecture seule pour l'utilisateur node.
 COPY --from=build /repo/apps/${APP}/.output ./.output

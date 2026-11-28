@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { readMigrationFiles } from 'drizzle-orm/migrator'
+import sharp from 'sharp'
 import { afterAll, describe, expect, it } from 'vitest'
 import { setup, url } from '@nuxt/test-utils/e2e'
 import { prepareDatabase } from '../../../packages/shared/server/utils/database'
@@ -34,7 +35,7 @@ const { temporaryPassword } = await createUser(path, { email: 'marie@trail-besse
 describe('protection de l’admin', async () => {
   await setup({
     rootDir: fileURLToPath(new URL('..', import.meta.url)),
-    env: { NUXT_DATABASE_PATH: path, NUXT_APP_SECRET: 'secret-de-test-de-l-admin-assez-long-pour-sceller' },
+    env: { NUXT_DATABASE_PATH: path, NUXT_UPLOADS_DIR: join(dir, 'uploads'), NUXT_APP_SECRET: 'secret-de-test-de-l-admin-assez-long-pour-sceller' },
   })
 
   afterAll(() => rmSync(dir, { recursive: true, force: true }))
@@ -195,5 +196,35 @@ describe('protection de l’admin', async () => {
     expect(await cancelled.json()).toEqual({ cancelled: ['infos.faq'] })
 
     expect((await fetch(url('/api/pages/inconnue/publish'), { method: 'POST', headers })).status).toBe(404)
+  })
+
+  it('CNT-19 / CNT-23 : l’API reçoit une photo, la sert en WebP, et refuse un texte renommé en .jpg', async () => {
+    const { password, cookie: temporary } = await loginAs('alix@trail-besseges.fr')
+    const change = await fetch(url('/api/me/password'), {
+      method: 'POST',
+      headers: { 'cookie': temporary, 'origin': origin(), 'content-type': 'application/json' },
+      body: JSON.stringify({ currentPassword: password, newPassword: 'mon-nouveau-mot-de-passe' }),
+    })
+    const cookie = change.headers.getSetCookie()[0]!.split(';')[0]!
+    async function upload(content: Blob, name: string) {
+      const form = new FormData()
+      form.append('file', content, name)
+      return fetch(url('/api/uploads/image'), { method: 'POST', headers: { cookie, origin: origin() }, body: form })
+    }
+
+    const photo = await sharp({ create: { width: 1200, height: 800, channels: 3, background: '#335544' } }).jpeg().toBuffer()
+    const accepted = await upload(new Blob([new Uint8Array(photo)], { type: 'image/jpeg' }), 'ma-photo.jpg')
+    expect(accepted.status).toBe(200)
+    const stored = await accepted.json()
+    expect(stored).toMatchObject({ width: 1200, height: 800 })
+    expect(stored.src).not.toContain('ma-photo')
+
+    const served = await fetch(url(stored.src))
+    expect(served.status).toBe(200)
+    expect(served.headers.get('content-type')).toBe('image/webp')
+
+    const rejected = await upload(new Blob(['pas une image'], { type: 'image/jpeg' }), 'faux.jpg')
+    expect(rejected.status).toBe(415)
+    expect((await rejected.json()).message).toBe('Format non accepté : JPEG, PNG ou WebP')
   })
 })

@@ -14,6 +14,7 @@ x-nuxt-dev: &nuxt-dev
     NUXT_TELEMETRY_DISABLED: '1'
     # Base SQLite dans le volume data (créée par l'admin, lue par le site).
     NUXT_DATABASE_PATH: /data/bessege.sqlite
+    NUXT_UPLOADS_DIR: /uploads
 
 services:
   site:
@@ -34,6 +35,7 @@ services:
     environment:
       NUXT_TELEMETRY_DISABLED: '1'
       NUXT_DATABASE_PATH: /data/bessege.sqlite
+      NUXT_UPLOADS_DIR: /uploads
       # Scellement des sessions (AUT-07). Valeur de développement ; en production,
       # un secret propre au serveur (AUT-18).
       NUXT_APP_SECRET: ${NUXT_APP_SECRET:-secret-de-developpement-local-assez-long}

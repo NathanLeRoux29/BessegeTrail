@@ -94,6 +94,20 @@ describe.each(['site', 'admin'])('image Docker %s', (app) => {
     expect(output).toMatch(/Mot de passe temporaire : \S{12,}/)
   })
 
+  it.skipIf(app !== 'admin')('CNT-19 : sharp convertit une photo dans le conteneur admin (module natif embarqué)', async () => {
+    const container = docker('run', '--detach', image)
+    containers.push(container)
+    expect(await waitForHealth(container, 'healthy', 60_000)).toBe('healthy')
+
+    // Même entrée (ESM) que le serveur : Nitro n'embarque que les fichiers utilisés.
+    const output = docker('exec', '--workdir', '/app/.output/server', container, 'node', '--input-type=module', '--eval', `
+      const sharp = (await import('sharp')).default
+      const webp = await sharp({ create: { width: 64, height: 64, channels: 3, background: '#335544' } }).webp().toBuffer()
+      console.log((await sharp(webp).metadata()).format)
+    `)
+    expect(output).toBe('webp')
+  })
+
   it('DEP-13 : porte le numéro de version dans ses métadonnées', () => {
     expect(docker('inspect', '--format', '{{index .Config.Labels "org.opencontainers.image.version"}}', image)).toBe(version)
   })

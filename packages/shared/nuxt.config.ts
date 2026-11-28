@@ -19,6 +19,9 @@ export default defineNuxtConfig({
     // Base SQLite du contenu (NUXT_DATABASE_PATH) : /data/bessege.sqlite dans les
     // images et Compose, .data/ à la racine du dépôt sans Docker.
     databasePath: fileURLToPath(new URL('../../.data/bessege.sqlite', import.meta.url)),
+    // Fichiers envoyés depuis l'admin (NUXT_UPLOADS_DIR) : /uploads dans les images
+    // et Compose, .data/uploads à la racine du dépôt sans Docker.
+    uploadsDir: fileURLToPath(new URL('../../.data/uploads', import.meta.url)),
   },
   // Schémas et contenu de démo des blocs (spec 05), importés par les deux apps.
   // « #shared » désigne le dossier shared/ de chaque app, pas celui du layer.

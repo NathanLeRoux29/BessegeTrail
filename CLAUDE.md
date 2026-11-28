@@ -151,7 +151,10 @@ dépendance ou la configuration d'une app change.
   d'écrasement) : `packages/shared/shared/content/demo/` (importé par
   `#bessege/content/demo`), fichiers dans `packages/shared/public/demo/` (servis
   sous `/demo/…`). Un bloc ajouté au schéma doit avoir sa démo (vérifié par le
-  typage et `test/demo-content.test.ts`). **Jamais de
+  typage et `test/demo-content.test.ts`). Fichiers envoyés : `NUXT_UPLOADS_DIR`
+  (`/uploads` en Docker, `.data/uploads` sans Docker), écrits par l'admin
+  (`server/utils/images.ts`, sharp), servis en lecture seule par le site et l'admin
+  sous `/uploads/…` (route du layer). **Jamais de
   mode WAL** : le site lit depuis un volume en lecture seule. Les tests
   d'intégration passent une base temporaire (`setup({ env: { NUXT_DATABASE_PATH } })`).
 

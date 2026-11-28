@@ -73,6 +73,15 @@ describe('chemin d’un fichier du site (images, GPX, PDF)', () => {
     expect(decorativeImage.safeParse({ src: '/uploads/a-960.webp', width: 1600, height: 10.5 }).success).toBe(false)
   })
 
+  it('CNT-24 : une image porteuse d’information exige un texte alternatif', () => {
+    const result = image.safeParse({ src: '/uploads/images/a1b2-960.webp', alt: '  ' })
+
+    expect(result.success).toBe(false)
+    expect(result.error?.issues).toEqual([expect.objectContaining({ path: ['alt'], message: 'Le texte alternatif est obligatoire' })])
+    expect(image.safeParse({ src: '', alt: '' }).success).toBe(true)
+    expect(decorativeImage.safeParse({ src: '/uploads/images/a1b2-960.webp' }).success).toBe(true)
+  })
+
   it('une image dont la source n’est pas un chemin du site est refusée', () => {
     expect(image.safeParse({ src: 'https://exemple.fr/photo.jpg', alt: 'Départ' }).success).toBe(false)
   })

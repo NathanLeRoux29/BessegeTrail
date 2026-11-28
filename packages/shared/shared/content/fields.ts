@@ -55,13 +55,14 @@ export const localPath = z.string()
 // attributs width et height du rendu (SOC-12). 0 = inconnues.
 const pixels = z.number().int().nonnegative().default(0)
 
-// Image porteuse d'information, avec son texte alternatif.
+// Image porteuse d'information, avec son texte alternatif : obligatoire dès
+// qu'une image est choisie (CNT-24).
 export const image = z.object({
   src: localPath,
   alt: text(150),
   width: pixels,
   height: pixels,
-}).prefault({})
+}).refine(value => !value.src || value.alt.trim() !== '', { message: 'Le texte alternatif est obligatoire', path: ['alt'] }).prefault({})
 
 // Image décorative : pas de texte alternatif (alt="" au rendu).
 export const decorativeImage = z.object({

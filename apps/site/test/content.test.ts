@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -8,6 +8,11 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { $fetch, setup, url } from '@nuxt/test-utils/e2e'
 import type { PublishedContent } from '../../../packages/shared/shared/content/blocks'
 import { prepareDatabase } from '../../../packages/shared/server/utils/database'
+
+// Fichier envoyé depuis l'admin, servi par le site.
+const uploadsDir = join(mkdtempSync(join(tmpdir(), 'bessege-site-uploads-')), 'uploads')
+mkdirSync(join(uploadsDir, 'images'), { recursive: true })
+writeFileSync(join(uploadsDir, 'images', 'a1b2c3-960.webp'), 'RIFF....WEBP')
 
 // Base créée comme le fait l'admin, avec un bloc publié qui a aussi un brouillon.
 const dir = mkdtempSync(join(tmpdir(), 'bessege-site-'))
@@ -31,7 +36,7 @@ write('INSERT INTO blocks (key, published, draft) VALUES (?, ?, ?)', 'home.conta
   JSON.stringify({ visible: true, title: 'Brouillon non publié' }))
 
 describe('site avec une base', async () => {
-  await setup({ rootDir: fileURLToPath(new URL('..', import.meta.url)), env: { NUXT_DATABASE_PATH: path, NUXT_PUBLIC_SITE_URL: 'https://trail-besseges.fr' } })
+  await setup({ rootDir: fileURLToPath(new URL('..', import.meta.url)), env: { NUXT_DATABASE_PATH: path, NUXT_UPLOADS_DIR: uploadsDir, NUXT_PUBLIC_SITE_URL: 'https://trail-besseges.fr' } })
 
   afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
@@ -160,5 +165,15 @@ describe('site avec une base', async () => {
     const response = await fetch(url(path), { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
 
     expect([404, 405]).toContain(response.status)
+  })
+
+  it('le site sert les fichiers envoyés depuis l’admin, sans sortir de leur dossier', async () => {
+    const image = await fetch(url('/uploads/images/a1b2c3-960.webp'))
+    expect(image.status).toBe(200)
+    expect(image.headers.get('content-type')).toBe('image/webp')
+    expect(image.headers.get('cache-control')).toContain('immutable')
+
+    expect((await fetch(url('/uploads/images/absente.webp'))).status).toBe(404)
+    expect((await fetch(url('/uploads/..%2F..%2Fetc%2Fpasswd'))).status).toBe(404)
   })
 })
