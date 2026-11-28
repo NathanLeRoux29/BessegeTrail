@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { pageSeo } from '#bessege/content/seo'
 import { adjacentRaces } from '#bessege/content/races'
 import { races, type RaceSlug } from '#bessege/content/site'
 
@@ -14,6 +15,7 @@ if (content.value && !content.value[`race.${slug}`].visible) {
 }
 const race = computed(() => content.value && { ...content.value[`race.${slug}`], slug })
 const adjacent = computed(() => content.value ? adjacentRaces(content.value, slug) : { previous: null, next: null })
+usePageSeo(() => content.value && pageSeo(content.value, { kind: 'race', slug }))
 </script>
 
 <template>

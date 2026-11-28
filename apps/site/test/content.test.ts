@@ -21,6 +21,8 @@ function write(sql: string, ...params: string[]) {
   db.close()
 }
 
+// Une bannière : image de partage par défaut des pages (SOC-22).
+write('INSERT INTO blocks (key, published) VALUES (?, ?)', 'home.hero', JSON.stringify({ image: { src: '/demo/images/banniere-960.webp' } }))
 // Une épreuve visible et une masquée ; les autres, absentes, sont masquées par défaut.
 write('INSERT INTO blocks (key, published) VALUES (?, ?)', 'race.trail-40', JSON.stringify({ visible: true }))
 write('INSERT INTO blocks (key, published) VALUES (?, ?)', 'race.trail-13', JSON.stringify({ visible: false }))
@@ -29,7 +31,7 @@ write('INSERT INTO blocks (key, published, draft) VALUES (?, ?, ?)', 'home.conta
   JSON.stringify({ visible: true, title: 'Brouillon non publié' }))
 
 describe('site avec une base', async () => {
-  await setup({ rootDir: fileURLToPath(new URL('..', import.meta.url)), env: { NUXT_DATABASE_PATH: path } })
+  await setup({ rootDir: fileURLToPath(new URL('..', import.meta.url)), env: { NUXT_DATABASE_PATH: path, NUXT_PUBLIC_SITE_URL: 'https://trail-besseges.fr' } })
 
   afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
@@ -86,5 +88,27 @@ describe('site avec une base', async () => {
     expect(html).toContain('Page introuvable')
     expect(html).toMatch(/<a[^>]*href="\/"[^>]*>(?:\s|<!--[^>]*-->)*Retour à l’accueil/)
     expect(html).toContain('site-header')
+  })
+
+  // Balise <meta> ou <link> par attribut, quel que soit l'ordre des attributs.
+  function tag(html: string, attribute: string, value: string, read = 'content') {
+    const element = html.match(new RegExp(`<(?:meta|link)[^>]*${attribute}="${value}"[^>]*>`))?.[0] ?? ''
+    return element.match(new RegExp(`${read}="([^"]*)"`))?.[1]
+  }
+
+  it.each([
+    ['/', 'https://trail-besseges.fr/'],
+    ['/epreuves/trail-40', 'https://trail-besseges.fr/epreuves/trail-40'],
+    ['/mentions-legales', 'https://trail-besseges.fr/mentions-legales'],
+  ])('SOC-21 / SOC-22 : %s a son titre, sa description, ses balises Open Graph et son URL canonique', async (path, pageUrl) => {
+    const html = await $fetch<string>(path)
+
+    expect(html).toMatch(/<title>[^<]+<\/title>/)
+    expect(tag(html, 'name', 'description')).toBeTruthy()
+    expect(tag(html, 'property', 'og:title')).toBeTruthy()
+    expect(tag(html, 'property', 'og:description')).toBeTruthy()
+    expect(tag(html, 'property', 'og:image')).toBe('https://trail-besseges.fr/demo/images/banniere-1600.webp')
+    expect(tag(html, 'property', 'og:url')).toBe(pageUrl)
+    expect(tag(html, 'rel', 'canonical', 'href')).toBe(pageUrl)
   })
 })

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { pageSeo } from '#bessege/content/seo'
 import { faqJsonLd, jsonLdScript } from '#bessege/content/structured-data'
 
 // Infos pratiques : rendue par le composant du layer, aussi utilisé par l'aperçu
@@ -10,6 +11,7 @@ const faq = computed(() => content.value && faqJsonLd(content.value['infos.faq']
 useHead({
   script: computed(() => faq.value ? [{ type: 'application/ld+json', innerHTML: jsonLdScript(faq.value) }] : []),
 })
+usePageSeo(() => content.value && pageSeo(content.value, { kind: 'infos' }))
 </script>
 
 <template>

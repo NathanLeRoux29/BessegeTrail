@@ -41,6 +41,12 @@ pnpm dev          # Docker : site sur http://localhost:3000, admin sur http://lo
   sudo sysctl --system
   ```
 
+### Domaine public
+
+`NUXT_PUBLIC_SITE_URL` (ex. `https://trail-besseges.fr`) donne le domaine du site
+public : URL canoniques et balises Open Graph (SOC-22). À renseigner en
+production et en préproduction ; sans elle, le site prend l'adresse de la requête.
+
 ### Base de données
 
 Le contenu est dans une base SQLite (`NUXT_DATABASE_PATH`) : `/data/bessege.sqlite`

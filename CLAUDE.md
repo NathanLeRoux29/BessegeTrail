@@ -97,7 +97,9 @@ dépendance ou la configuration d'une app change.
   s'ajoute à `e2e/site/pages.ts`** : `accessibilite.spec.ts` y vérifie le socle
   (SOC-10, 11, 15 à 17, 19, 20 : débordement, cibles de 44 px, titres, focus…).
 - Pages du site : le layout fournit le lien « Aller au contenu » et
-  `<main id="contenu">` ; une page n'a pas de `<main>`, mais un seul `h1`.
+  `<main id="contenu">` ; une page n'a pas de `<main>`, mais un seul `h1`. Chaque
+  page appelle `usePageSeo(pageSeo(content, …))` (titre, description, Open Graph,
+  canonique ; domaine dans `NUXT_PUBLIC_SITE_URL`). Erreurs : `apps/site/app/error.vue`.
 - Couverture (DEP-08) : 80 % minimum sur `packages/shared` et `apps/admin/server`.
   Un fichier de route ou de plugin (`server/api`, `server/routes`,
   `server/plugins`) reste mince : il valide l'entrée, appelle une fonction de
