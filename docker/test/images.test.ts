@@ -83,6 +83,17 @@ describe.each(['site', 'admin'])('image Docker %s', (app) => {
     expect(tables).toBe(app === 'admin' ? 'blocks,page_versions,users' : 'absente')
   })
 
+  it.skipIf(app !== 'admin')('AUT-01 : la commande admin-user crée un compte dans le conteneur admin', async () => {
+    const container = docker('run', '--detach', image)
+    containers.push(container)
+    expect(await waitForHealth(container, 'healthy', 60_000)).toBe('healthy')
+
+    const output = docker('exec', container, 'node', '.output/server/cli/admin-user.mjs', 'create', '--email', 'marie@trail-besseges.fr', '--name', 'Marie')
+
+    expect(output).toContain('Compte créé : marie@trail-besseges.fr')
+    expect(output).toMatch(/Mot de passe temporaire : \S{12,}/)
+  })
+
   it('DEP-13 : porte le numéro de version dans ses métadonnées', () => {
     expect(docker('inspect', '--format', '{{index .Config.Labels "org.opencontainers.image.version"}}', image)).toBe(version)
   })

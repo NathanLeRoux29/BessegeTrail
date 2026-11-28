@@ -22,14 +22,17 @@ avec des mécanismes simples adaptés à 2 ou 3 comptes.
 
 - **AUT-01** — Il n'existe aucune page d'inscription. Les comptes sont créés par une
   commande exécutée dans le conteneur admin :
-  `pnpm admin:user create --email … --name …`. Elle affiche un mot de passe
-  temporaire.
+  `node .output/server/cli/admin-user.mjs create --email … --name …` (via
+  `docker compose exec admin …` ; en local : `pnpm admin:user create …`). Elle
+  affiche un mot de passe temporaire. L'image ne contient que l'app compilée
+  (DEP-01) : la commande y est livrée déjà compilée.
 - **AUT-02** — La même commande permet de réinitialiser un mot de passe
   (`reset-password`) et de désactiver un compte (`disable`).
 - **AUT-03** — À la première connexion avec un mot de passe temporaire, l'éditeur
   doit choisir un nouveau mot de passe.
 - **AUT-04** — Un mot de passe fait au moins 12 caractères. Il est stocké haché
-  (scrypt via `nuxt-auth-utils`), jamais en clair ni dans les logs.
+  (scrypt, avec `@adonisjs/hash` aux réglages de `nuxt-auth-utils`), jamais en
+  clair ni dans les logs.
 
 ### Connexion et session
 

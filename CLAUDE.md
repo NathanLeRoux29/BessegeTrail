@@ -74,6 +74,7 @@ Node 24 (`.nvmrc`) et pnpm 12 (champ `packageManager`). Depuis la racine :
 | `pnpm test:e2e` | Construit les images, les démarre (`docker/compose.e2e.yaml`, ports 14000 et 14001) et lance Playwright avec axe-core |
 | `pnpm test:lighthouse` | Construit les images, les démarre et lance Lighthouse CI (score mobile ≥ 90, SOC-14) ; rapports HTML dans `.lighthouseci/` |
 | `pnpm test:docker` | Vérifie les images Docker (DEP-01, AUT-19) et l'environnement Compose (DEP-02). Lent, Docker requis |
+| `pnpm admin:user create --email … --name …` | Crée un compte éditeur et affiche son mot de passe temporaire (aussi `reset-password`, `disable`). En production : `docker compose exec admin node .output/server/cli/admin-user.mjs …` |
 | `pnpm db:generate` | Écrit la migration Drizzle qui suit une modification du schéma (`packages/shared/server/database/schema.ts`) |
 | `docker build --file docker/app.Dockerfile --build-arg APP=site --tag bessege/site .` | Construit l'image d'une app (`APP=site` ou `admin`) |
 

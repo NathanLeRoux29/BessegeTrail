@@ -41,6 +41,21 @@ pnpm dev          # Docker : site sur http://localhost:3000, admin sur http://lo
   sudo sysctl --system
   ```
 
+### Comptes éditeurs
+
+Pas de page d'inscription : les comptes se gèrent en ligne de commande (AUT-01,
+AUT-02). La commande affiche un mot de passe temporaire, à transmettre à
+l'éditeur, qui le changera à sa première connexion.
+
+```bash
+# En local (base .data/bessege.sqlite, créée au premier démarrage de l'admin)
+pnpm admin:user create --email marie@exemple.fr --name Marie
+pnpm admin:user reset-password --email marie@exemple.fr
+pnpm admin:user disable --email marie@exemple.fr
+# Sur le serveur, dans le conteneur admin
+docker compose exec admin node .output/server/cli/admin-user.mjs create --email marie@exemple.fr --name Marie
+```
+
 ### Domaine public
 
 `NUXT_PUBLIC_SITE_URL` (ex. `https://trail-besseges.fr`) donne le domaine du site

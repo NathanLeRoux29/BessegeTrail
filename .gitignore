@@ -21,3 +21,6 @@ playwright-report/
 
 # Rapports Lighthouse CI (pnpm test:lighthouse)
 .lighthouseci/
+
+# Commande admin-user compilée en local (pnpm admin:user)
+apps/admin/.cli/
