@@ -16,6 +16,10 @@ const props = defineProps<{
 }>()
 
 const errorFor = (path: string) => props.issues.find(issue => issue.path === path)?.message
+// Erreurs des sous-champs d'un champ (texte alternatif d'une image).
+const fieldIssues = (path: string) => props.issues
+  .filter(issue => issue.path.startsWith(`${path}.`))
+  .map(issue => ({ ...issue, path: issue.path.slice(path.length + 1) }))
 </script>
 
 <template>
@@ -64,6 +68,24 @@ const errorFor = (path: string) => props.issues.find(issue => issue.path === pat
       :issues="issues"
       :id-prefix="idPrefix"
       :path-prefix="pathPrefix ?? ''"
+    />
+    <FormRichText
+      v-else-if="field.type === 'rich'"
+      :id="`${idPrefix}-${field.path}`"
+      :field="field"
+      :error="errorFor(field.path)"
+      :model-value="getAt(block, field.path) as string"
+      @update:model-value="setAt(block, field.path, $event)"
+    />
+    <FormUpload
+      v-else-if="field.type === 'image' || field.type === 'file'"
+      :id="`${idPrefix}-${field.path}`"
+      :field="field"
+      :block-key="blockKey"
+      :issues="fieldIssues(field.path)"
+      :path-prefix="pathPrefix"
+      :model-value="getAt(block, field.path) as string"
+      @update:model-value="setAt(block, field.path, $event)"
     />
     <FormInput
       v-else

@@ -26,7 +26,29 @@ export interface SelectField extends BaseInput {
   options: readonly (readonly [value: string, label: string])[]
 }
 
-export type FormInput = InputField | ToggleField | SelectField
+// Texte mis en forme (EDI-15) : gras, italique, lien, listes, intertitre.
+export interface RichField extends BaseInput {
+  type: 'rich'
+}
+
+// Image ou fichier envoyé au serveur (EDI-14), converti selon son type d'envoi
+// (route /api/uploads/[upload]). La forme de la valeur dit s'il y a un texte
+// alternatif (image porteuse d'information) ou non (décorative, logo).
+interface BaseUpload extends BaseInput {
+  upload: 'image' | 'logo' | 'pdf' | 'gpx'
+}
+
+export interface ImageField extends BaseUpload {
+  type: 'image'
+}
+
+export interface FileField extends BaseUpload {
+  type: 'file'
+}
+
+export type UploadField = ImageField | FileField
+
+export type FormInput = InputField | ToggleField | SelectField | RichField | UploadField
 
 // Deux champs côte à côte, ou un groupe titré.
 export interface RowField {
@@ -60,7 +82,11 @@ export type FormField = FormInput | RowField | GroupField | ListField
 const title = (label = 'Titre'): InputField => ({ type: 'text', path: 'title', label })
 
 export const sectionForms: Record<string, FormField[]> = {
-  'home.presentation': [title()],
+  'home.presentation': [
+    title(),
+    { type: 'rich', path: 'text', label: 'Texte' },
+    { type: 'image', path: 'image', label: 'Image (facultative)', upload: 'image' },
+  ],
   'home.epreuves': [title()],
   'home.galerie': [title()],
   'home.benevoles': [title()],

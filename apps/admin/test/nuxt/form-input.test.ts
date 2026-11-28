@@ -1,10 +1,10 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
 import { FormInput } from '#components'
-import type { FieldConstraints, FormInput as Field } from '#bessege/content/forms'
+import type { FieldConstraints, InputField, SelectField, ToggleField } from '#bessege/content/forms'
 
 interface InputProps {
-  field: Field
+  field: InputField | ToggleField | SelectField
   modelValue?: unknown
   constraints?: FieldConstraints
   error?: string

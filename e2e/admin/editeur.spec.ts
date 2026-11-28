@@ -138,7 +138,7 @@ test('EDI-11 : l’erreur s’affiche sous le champ et le bouton « Enregistrer 
   await page.goto('/pages/accueil')
   const form = page.getByRole('region', { name: 'Formulaire' })
   await form.getByRole('button', { name: 'Présentation' }).click()
-  const title = form.getByLabel('Titre')
+  const title = form.getByLabel(/^Titre/)
 
   await title.fill('')
 
@@ -218,6 +218,62 @@ test('EDI-13 : ajouter, supprimer avec confirmation, monter et descendre un él�
   await expect(names()).toHaveCount(6)
   await expect(names()).not.toContainText(['Gard Rando'])
   await expect(preview().locator('#partenaires img[alt="Gard Rando"]')).toHaveCount(0)
+})
+
+test('EDI-14 : un champ image affiche sa miniature, « Remplacer », le texte alternatif et une barre de progression', async () => {
+  await page.goto('/pages/accueil')
+  const form = page.getByRole('region', { name: 'Formulaire' })
+  await form.getByRole('button', { name: 'Présentation' }).click()
+  const image = form.getByRole('group', { name: 'Image (facultative)' })
+  await expect(image.locator('img')).toHaveAttribute('src', /^\/demo\/images\/presentation-960\.webp$/)
+  await expect(image.getByLabel(/^Texte alternatif/)).toHaveValue('Coureur sur une route de montagne, au bord d’un lac')
+
+  // Réponse retardée : la barre de progression reste visible pendant l'envoi.
+  await page.route('**/api/uploads/image', async (route) => {
+    await new Promise(resolve => setTimeout(resolve, 1000))
+    await route.continue()
+  })
+  const chooser = page.waitForEvent('filechooser')
+  await image.getByRole('button', { name: /^Remplacer/ }).click()
+  await (await chooser).setFiles('packages/shared/public/demo/images/benevoles-960.webp')
+
+  await expect(image.getByRole('progressbar')).toBeVisible()
+  await expect(image.getByRole('progressbar')).toBeHidden()
+  await expect(image.locator('img')).toHaveAttribute('src', /^\/uploads\/images\/[0-9a-f]+-960\.webp$/)
+  await expect(preview().locator('#presentation img')).toHaveAttribute('src', /^\/uploads\/images\//)
+  await expect(image.getByLabel(/^Texte alternatif/)).toHaveValue('Coureur sur une route de montagne, au bord d’un lac')
+  await page.unroute('**/api/uploads/image')
+})
+
+test('EDI-14 : un fichier refusé affiche son erreur sous le champ', async () => {
+  await page.goto('/pages/accueil')
+  const form = page.getByRole('region', { name: 'Formulaire' })
+  await form.getByRole('button', { name: 'Présentation' }).click()
+  const image = form.getByRole('group', { name: 'Image (facultative)' })
+
+  const chooser = page.waitForEvent('filechooser')
+  await image.getByRole('button', { name: /^Remplacer/ }).click()
+  await (await chooser).setFiles('packages/shared/public/demo/fichiers/trail-40.gpx')
+
+  await expect(image.getByRole('alert')).toHaveText('Format non accepté : JPEG, PNG ou WebP')
+  await expect(image.locator('img')).toHaveAttribute('src', /^\/demo\//)
+})
+
+test('EDI-15 : le texte mis en forme n’a que gras, italique, lien, listes et titre', async () => {
+  await page.goto('/pages/accueil')
+  const form = page.getByRole('region', { name: 'Formulaire' })
+  await form.getByRole('button', { name: 'Présentation' }).click()
+  const toolbar = form.getByRole('toolbar', { name: 'Mise en forme : Texte' })
+  await expect(toolbar.getByRole('button')).toHaveCount(6)
+
+  const editor = form.getByRole('textbox', { name: 'Texte', exact: true })
+  await editor.click()
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.type('Départ à 8 heures')
+  await page.keyboard.press('ControlOrMeta+a')
+  await toolbar.getByRole('button', { name: 'Gras' }).click()
+
+  await expect(preview().locator('#presentation strong')).toHaveText('Départ à 8 heures')
 })
 
 test('une page inconnue de l’éditeur répond 404', async () => {

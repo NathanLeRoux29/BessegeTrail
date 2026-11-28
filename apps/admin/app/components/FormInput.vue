@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { isExternalUrl } from '#bessege/content/fields'
-import type { FieldConstraints, FormInput as Field } from '#bessege/content/forms'
+import type { FieldConstraints, InputField, SelectField, ToggleField } from '#bessege/content/forms'
 
 // Un champ du formulaire de l'éditeur : libellé (EDI-10), astérisque et compteur
 // tirés du schéma (CNT-03), aide, et erreur sous le champ (EDI-11).
 const props = defineProps<{
   id: string
-  field: Field
+  field: InputField | ToggleField | SelectField
   constraints: FieldConstraints
   error?: string
 }>()
