@@ -31,6 +31,12 @@ services:
   admin:
     <<: *nuxt-dev
     working_dir: /repo/apps/admin
+    environment:
+      NUXT_TELEMETRY_DISABLED: '1'
+      NUXT_DATABASE_PATH: /data/bessege.sqlite
+      # Scellement des sessions (AUT-07). Valeur de développement ; en production,
+      # un secret propre au serveur (AUT-18).
+      NUXT_APP_SECRET: ${NUXT_APP_SECRET:-secret-de-developpement-local-assez-long}
     command: [./node_modules/.bin/nuxt, dev, --host, 0.0.0.0, --port, '3001']
     ports:
       - ${ADMIN_PORT:-3001}:3001

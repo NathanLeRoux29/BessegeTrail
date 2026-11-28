@@ -9,6 +9,17 @@
   --color-neutral: #E9E2D3;
   --color-text: #1F2421;
 
+  /* Couleurs d'état, réservées au back-office (erreur, succès, avertissement,
+   * information) : texte et fond de chaque état. Jamais sur le site public. */
+  --color-danger: #B42318;
+  --color-danger-bg: #FDE7E5;
+  --color-ok: #1E7A46;
+  --color-ok-bg: #E3F3E9;
+  --color-warn: #8A5300;
+  --color-warn-bg: #FCEFD9;
+  --color-info: #1D4F91;
+  --color-info-bg: #E5EEFB;
+
   /* Deux familles au plus (THM-04), servies par le site (SOC-13, voir fonts.css). */
   --font-title: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --font-text: 'Inter Variable', system-ui, sans-serif;

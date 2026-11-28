@@ -73,8 +73,9 @@ avec des mécanismes simples adaptés à 2 ou 3 comptes.
 - **AUT-17** — Le site public n'expose aucune route d'écriture, d'envoi de fichier
   ou d'authentification. Un test vérifie qu'une requête POST sur le site renvoie
   HTTP 404 ou 405.
-- **AUT-18** — Les secrets (mot de passe de session, jeton Umami, clés SSH) sont
-  fournis par variables d'environnement. Aucun secret n'est versionné.
+- **AUT-18** — Les secrets (secret de l'app qui scelle les sessions,
+  `NUXT_APP_SECRET` ; jeton Umami ; clés SSH) sont fournis par variables
+  d'environnement. Aucun secret n'est versionné.
 - **AUT-19** — Les conteneurs s'exécutent avec un utilisateur non root.
 
 ## Hors périmètre

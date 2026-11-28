@@ -12,6 +12,15 @@ const palette = {
   '--color-background': '#FAF7F0',
   '--color-neutral': '#E9E2D3',
   '--color-text': '#1F2421',
+  // Couleurs d'état, réservées au back-office : texte et fond de chaque état.
+  '--color-danger': '#B42318',
+  '--color-danger-bg': '#FDE7E5',
+  '--color-ok': '#1E7A46',
+  '--color-ok-bg': '#E3F3E9',
+  '--color-warn': '#8A5300',
+  '--color-warn-bg': '#FCEFD9',
+  '--color-info': '#1D4F91',
+  '--color-info-bg': '#E5EEFB',
 }
 
 // Couleur écrite en dur : hexadécimal, ou fonction rgb(), rgba(), hsl(), hsla().
@@ -42,7 +51,7 @@ function sourceFiles(dir: string): string[] {
 }
 
 describe('jetons de couleur', () => {
-  it('THM-01 : les 5 jetons sont définis une seule fois, avec les valeurs de la spec', () => {
+  it('THM-01 : les 5 jetons et les 4 couleurs d’état sont définis une seule fois, avec les valeurs de la spec', () => {
     const tokens = readFileSync(join(root, tokensFile), 'utf8')
 
     for (const [name, value] of Object.entries(palette)) {

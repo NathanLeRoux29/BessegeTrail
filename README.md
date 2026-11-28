@@ -56,6 +56,14 @@ pnpm admin:user disable --email marie@exemple.fr
 docker compose exec admin node .output/server/cli/admin-user.mjs create --email marie@exemple.fr --name Marie
 ```
 
+### Secret de l'admin
+
+`NUXT_APP_SECRET` (32 caractères au moins, par exemple `openssl rand -base64 32`)
+scelle le cookie de session des éditeurs (AUT-07). Obligatoire en production et
+en préproduction, propre à chaque serveur, jamais versionné (AUT-18) : le changer
+déconnecte tous les éditeurs. Le Compose de développement et celui des tests de
+bout en bout fournissent une valeur de test.
+
 ### Domaine public
 
 `NUXT_PUBLIC_SITE_URL` (ex. `https://trail-besseges.fr`) donne le domaine du site

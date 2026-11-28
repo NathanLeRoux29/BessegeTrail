@@ -15,6 +15,7 @@
     "better-sqlite3": "^13.2.0",
     "drizzle-orm": "catalog:",
     "nuxt": "catalog:",
+    "nuxt-auth-utils": "^0.6.2",
     "vue": "catalog:",
     "vue-router": "catalog:",
     "zod": "^4.6.7"

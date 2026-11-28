@@ -5,12 +5,24 @@ const migrationsFolder = fileURLToPath(new URL('../../packages/shared/server/dat
 
 export default defineNuxtConfig({
   extends: ['../../packages/shared'],
+  // Session des éditeurs : cookie scellé (AUT-07).
+  modules: ['nuxt-auth-utils'],
   devtools: { enabled: false },
   app: {
     head: { title: 'Back-office · Trail de Bessèges' },
   },
+  // Styles propres au back-office, après le thème commun du layer.
+  css: [fileURLToPath(new URL('./app/assets/css/admin.css', import.meta.url))],
   runtimeConfig: {
     appName: 'admin',
+    // AUT-07 : cookie scellé, HttpOnly, Secure, SameSite=Strict, 7 jours (prolongé
+    // à chaque requête). Scellé avec le secret de l'app : NUXT_APP_SECRET
+    // (32 caractères au moins), jamais versionné (AUT-18).
+    session: {
+      name: 'bessege-admin',
+      maxAge: 60 * 60 * 24 * 7,
+      cookie: { httpOnly: true, secure: true, sameSite: 'strict' },
+    },
   },
   compatibilityDate: '2026-10-01',
   nitro: {

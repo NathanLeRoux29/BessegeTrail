@@ -31,6 +31,15 @@ const allowed: [string, string][] = [
   ['secondary', 'neutral'],
   ['secondary', 'background'],
   ['primary', 'secondary'],
+  // Couleurs d'état du back-office : sur leur fond, et sur le fond de page.
+  ['danger', 'danger-bg'],
+  ['ok', 'ok-bg'],
+  ['warn', 'warn-bg'],
+  ['info', 'info-bg'],
+  ['danger', 'background'],
+  ['ok', 'background'],
+  ['warn', 'background'],
+  ['info', 'background'],
 ]
 
 describe('contraste des couleurs', () => {

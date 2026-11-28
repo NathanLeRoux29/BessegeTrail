@@ -44,7 +44,10 @@ décoratifs (filets, icônes non porteuses d'information).
 - **THM-01** — Les 5 couleurs sont définies une seule fois, dans le layer partagé,
   sous forme de variables CSS (`packages/shared/app/assets/css/tokens.css`). Aucune
   couleur en dur ailleurs (hexadécimal, `rgb()`, `hsl()`) : les transparences
-  s'obtiennent avec `color-mix()` à partir d'un jeton.
+  s'obtiennent avec `color-mix()` à partir d'un jeton. Le back-office dispose en
+  plus de 4 couleurs d'état (erreur, succès, avertissement, information), chacune
+  avec sa couleur de fond, définies dans le même fichier et jamais utilisées sur
+  le site public.
 - **THM-02** — Un test unitaire calcule le contraste de chaque association
   autorisée et échoue si l'une d'elles passe sous 4,5:1.
 - **THM-03** — Les composants n'exposent que les variantes prévues : bouton

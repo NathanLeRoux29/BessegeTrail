@@ -29,6 +29,9 @@ services:
         APP: admin
     ports:
       - 127.0.0.1:14001:3000
+    environment:
+      # Secret de test (scellement des sessions), pour l'e2e uniquement.
+      NUXT_APP_SECRET: secret-de-test-e2e-de-l-admin-assez-long-pour-sceller
     volumes:
       - data:/data
 

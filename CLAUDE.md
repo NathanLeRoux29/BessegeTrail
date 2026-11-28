@@ -170,7 +170,8 @@ Prévues plus tard : `pnpm content:pull` et `pnpm content:reset` (#74).
 
 - TypeScript strict. Composants Vue en `<script setup lang="ts">`.
 - **Couleurs :** uniquement via les 5 jetons du thème (spec 04,
-  `packages/shared/app/assets/css/tokens.css`). Aucune couleur en dur (hexadécimal,
+  `packages/shared/app/assets/css/tokens.css`), plus 4 couleurs d'état réservées
+  au back-office (`--color-danger`, `-ok`, `-warn`, `-info` et leur `-bg`). Aucune couleur en dur (hexadécimal,
   `rgb()`, `hsl()`, vérifié par `test/theme.test.ts`) : transparences avec
   `color-mix()`. Jamais de texte blanc sur l'orange.
 - **Styles :** CSS simple, `<style scoped>` dans les composants. Base commune
