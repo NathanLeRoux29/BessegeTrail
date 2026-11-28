@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { PublishedContent } from '#bessege/content/blocks'
-import { editorPages } from '#bessege/content/pages'
+import { editorPages, pageSections } from '#bessege/content/pages'
 import { previewContent } from '#bessege/content/preview'
 import { editorMessage, previewMessage } from '~/utils/preview'
 
@@ -58,15 +58,21 @@ async function onMessage(event: MessageEvent) {
   if (event.data.type === 'focus' && event.data.scroll) scrollToTarget()
 }
 
-// EDI-09 : aucun lien ne navigue, l'éditeur reste sur sa page.
-function blockLinks(event: Event) {
-  if (event.target instanceof Element && event.target.closest('a')) event.preventDefault()
+// EDI-09 : aucun lien ne navigue, l'éditeur reste sur sa page. EDI-08 : un clic
+// sur une section demande à l'éditeur de déplier son formulaire.
+const sections = pageSections(id)!
+function onClick(event: Event) {
+  if (!(event.target instanceof Element)) return
+  if (event.target.closest('a')) event.preventDefault()
+  const element = event.target
+  const section = sections.find(candidate => element.closest(candidate.preview))
+  if (section) window.parent.postMessage({ source: previewMessage, type: 'select', section: section.id }, location.origin)
 }
 
 let observer: ResizeObserver | undefined
 onMounted(() => {
   window.addEventListener('message', onMessage)
-  document.addEventListener('click', blockLinks, true)
+  document.addEventListener('click', onClick, true)
   window.addEventListener('scroll', measure, { passive: true })
   window.addEventListener('resize', onResize)
   observer = new ResizeObserver(measure)
@@ -75,7 +81,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   window.removeEventListener('message', onMessage)
-  document.removeEventListener('click', blockLinks, true)
+  document.removeEventListener('click', onClick, true)
   window.removeEventListener('scroll', measure)
   window.removeEventListener('resize', onResize)
   observer?.disconnect()

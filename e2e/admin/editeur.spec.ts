@@ -122,6 +122,18 @@ test('EDI-07 : déplier une section fait défiler l’aperçu jusqu’à elle et
   await page.getByRole('group', { name: 'Taille de l’aperçu' }).getByRole('button', { name: 'Ordinateur' }).click()
 })
 
+test('EDI-08 : un clic sur la FAQ dans l’aperçu déplie le formulaire de la FAQ', async () => {
+  await page.goto('/pages/infos-pratiques')
+  const form = page.getByRole('region', { name: 'Formulaire' })
+  await expect(form.getByRole('button', { name: 'En-tête de la page' })).toHaveAttribute('aria-expanded', 'true')
+
+  await preview().locator('#faq h2').click()
+
+  await expect(form.getByRole('button', { name: 'Questions fréquentes' })).toHaveAttribute('aria-expanded', 'true')
+  await expect(form.getByRole('button', { name: 'En-tête de la page' })).toHaveAttribute('aria-expanded', 'false')
+  await expect(preview().getByText('En cours de modification : Questions fréquentes')).toBeVisible()
+})
+
 test('une page inconnue de l’éditeur répond 404', async () => {
   const response = await page.goto('/pages/inconnue')
 

@@ -45,8 +45,18 @@ function sendFocus(scroll: boolean) {
   const section = page!.sections.find(candidate => candidate.id === openSection.value)
   post({ type: 'focus', target: section ? { selector: section.preview, label: section.label } : null, scroll })
 }
+// EDI-08 : un clic sur une section de l'aperçu déplie son formulaire.
+async function select(id: string) {
+  if (openSection.value === id || !page!.sections.some(section => section.id === id)) return
+  openSection.value = id
+  sendFocus(false)
+  await nextTick()
+  document.getElementById(`section-${id}`)?.parentElement?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+}
+
 function onMessage(event: MessageEvent) {
   if (event.origin !== location.origin || event.source !== frame.value?.contentWindow || event.data?.source !== previewMessage) return
+  if (event.data.type === 'select') return select(event.data.section)
   sendPreview()
   sendFocus(false)
 }
@@ -116,6 +126,7 @@ onBeforeUnmount(() => {
               <AdminIcon name="mobile" />Mobile
             </button>
           </div>
+          <span class="hint">Cliquez sur une partie de l’aperçu pour la modifier.</span>
         </div>
         <div
           ref="stage"
@@ -237,6 +248,11 @@ h2 { font-size: 1.05rem; }
   padding: 10px 16px;
   background: color-mix(in srgb, var(--color-neutral) 60%, var(--color-background));
   border-bottom: 1px solid color-mix(in srgb, var(--color-text) 18%, transparent);
+}
+
+.hint {
+  font-size: 0.8rem;
+  color: color-mix(in srgb, var(--color-text) 80%, transparent);
 }
 
 .segmented {
