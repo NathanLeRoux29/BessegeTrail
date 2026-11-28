@@ -41,7 +41,21 @@ export interface GroupField {
   fields: FormField[]
 }
 
-export type FormField = FormInput | RowField | GroupField
+// Liste d'éléments (EDI-13) : ajouter, supprimer, monter, descendre. Les champs
+// d'un élément ont un chemin relatif à l'élément ; `item.title` désigne celui qui
+// le nomme dans la liste.
+export interface ListField {
+  type: 'list'
+  path: string
+  label: string
+  help?: string
+  item: { name: string, feminine?: boolean, title: string }
+  fields: FormField[]
+  // Éléments repliés à l'ouverture (listes longues : galerie, FAQ…).
+  collapsed?: boolean
+}
+
+export type FormField = FormInput | RowField | GroupField | ListField
 
 const title = (label = 'Titre'): InputField => ({ type: 'text', path: 'title', label })
 
@@ -50,7 +64,17 @@ export const sectionForms: Record<string, FormField[]> = {
   'home.epreuves': [title()],
   'home.galerie': [title()],
   'home.benevoles': [title()],
-  'home.partenaires': [title()],
+  'home.partenaires': [title(), {
+    type: 'list',
+    path: 'items',
+    label: 'Partenaires',
+    item: { name: 'partenaire', title: 'name' },
+    collapsed: true,
+    fields: [
+      { type: 'text', path: 'name', label: 'Nom', help: 'Sert aussi de texte alternatif du logo.' },
+      { type: 'url', path: 'url', label: 'Site du partenaire (facultatif)' },
+    ],
+  }],
   'home.contact': [title()],
   'infos.page': [title('Titre de la page')],
   'infos.pratiques': [title()],
@@ -63,9 +87,19 @@ export const sectionForms: Record<string, FormField[]> = {
   'footer': [{ type: 'text', path: 'association', label: 'Nom de l’association' }],
 }
 
-// Champs saisissables d'un formulaire, lignes et groupes dépliés.
-export function formInputs(fields: FormField[]): FormInput[] {
-  return fields.flatMap(field => field.type === 'row' || field.type === 'group' ? formInputs(field.fields) : [field])
+// Champs saisissables d'un formulaire, lignes et groupes dépliés ; ceux d'une
+// liste, avec le chemin de son premier élément (« items.0.question »).
+export function formInputs(fields: FormField[], prefix = ''): FormInput[] {
+  return fields.flatMap((field) => {
+    if (field.type === 'row' || field.type === 'group') return formInputs(field.fields, prefix)
+    if (field.type === 'list') return formInputs(field.fields, `${prefix}${field.path}.0.`)
+    return [{ ...field, path: `${prefix}${field.path}` }]
+  })
+}
+
+// Chemins des champs et des listes d'une section, pour y rattacher les erreurs.
+export function sectionPaths(fields: FormField[]): string[] {
+  return fields.flatMap(field => field.type === 'row' || field.type === 'group' ? sectionPaths(field.fields) : [field.path])
 }
 
 export function getAt(value: unknown, path: string): unknown {
@@ -81,9 +115,11 @@ export function setAt(value: Record<string, unknown>, path: string, next: unknow
 
 interface JsonSchema {
   properties?: Record<string, JsonSchema>
+  items?: JsonSchema
   anyOf?: JsonSchema[]
   minLength?: number
   maxLength?: number
+  maxItems?: number
 }
 
 const jsonSchemas = new Map<BlockKey, JsonSchema>()
@@ -91,6 +127,14 @@ const jsonSchemas = new Map<BlockKey, JsonSchema>()
 function jsonSchema(key: BlockKey): JsonSchema {
   if (!jsonSchemas.has(key)) jsonSchemas.set(key, z.toJSONSchema(blockSchemas[key], { io: 'input' }) as JsonSchema)
   return jsonSchemas.get(key)!
+}
+
+// Nœud du schéma JSON d'un bloc à un chemin ; un segment numérique désigne un
+// élément de liste.
+function schemaAt(key: BlockKey, path: string): JsonSchema | undefined {
+  let node: JsonSchema | undefined = jsonSchema(key)
+  for (const segment of path.split('.')) node = /^\d+$/.test(segment) ? node?.items : node?.properties?.[segment]
+  return node
 }
 
 export interface FieldConstraints {
@@ -101,10 +145,39 @@ export interface FieldConstraints {
 // Longueur maximale (compteur) et caractère obligatoire (astérisque) d'un champ.
 // Un lien facultatif (« vide, ou https://… ») n'est pas obligatoire.
 export function fieldConstraints(key: BlockKey, path: string): FieldConstraints {
-  let node: JsonSchema | undefined = jsonSchema(key)
-  for (const segment of path.split('.')) node = node?.properties?.[segment]
+  const node = schemaAt(key, path)
   const variants = node?.anyOf ?? (node ? [node] : [])
   const maxLength = Math.max(...variants.map(variant => variant.maxLength ?? 0))
   const required = variants.length > 0 && variants.every(variant => (variant.minLength ?? 0) > 0)
   return maxLength > 0 ? { required, maxLength } : { required }
+}
+
+// Nombre maximal d'éléments d'une liste (EDI-13).
+export function listLimit(key: BlockKey, path: string): number | undefined {
+  return schemaAt(key, path)?.maxItems
+}
+
+// Nouvel élément d'une liste : les valeurs par défaut de son schéma (CNT-30).
+export function newListItem(key: BlockKey, path: string): Record<string, unknown> {
+  const block = blockSchemas[key].parse({}) as Record<string, unknown>
+  setAt(block, path, [{}])
+  return (getAt(blockSchemas[key].parse(block), path) as Record<string, unknown>[])[0]!
+}
+
+// Monte (-1) ou descend (+1) un élément d'une liste, sans le faire sortir.
+export function moveListItem(list: unknown[], index: number, delta: -1 | 1): void {
+  const target = index + delta
+  if (target < 0 || target >= list.length) return
+  list.splice(target, 0, ...list.splice(index, 1))
+}
+
+// Ajoute un élément en fin de liste ; renvoie l'élément tel que la liste le
+// garde (réactif dans l'éditeur).
+export function appendListItem<T>(list: T[], item: T): T {
+  list.push(item)
+  return list.at(-1)!
+}
+
+export function removeListItem(list: unknown[], index: number): void {
+  list.splice(index, 1)
 }

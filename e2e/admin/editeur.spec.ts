@@ -180,6 +180,46 @@ test('EDI-12 : chaque épreuve a son interrupteur, les sections non masquables n
   await expect(page.getByRole('switch')).toHaveCount(0)
 })
 
+test('EDI-13 : ajouter, supprimer avec confirmation, monter et descendre un élément de liste', async () => {
+  await page.goto('/pages/accueil')
+  const form = page.getByRole('region', { name: 'Formulaire' })
+  await form.getByRole('button', { name: 'Partenaires' }).click()
+  const list = form.getByRole('group', { name: /^Partenaires/ })
+  const names = () => list.getByRole('listitem').locator('[data-item-title]')
+  await expect(names()).toHaveText(['Mairie de Bessèges', 'Cévennes Sport', 'Boulangerie du Pont', 'Gard Rando', 'Caves de la Cèze', 'Pharmacie Centrale'])
+  await expect(list).toContainText('6 / 40')
+
+  await list.getByRole('button', { name: 'Descendre : Mairie de Bessèges' }).click()
+  await expect(names().first()).toHaveText('Cévennes Sport')
+  await expect(list.getByRole('button', { name: 'Descendre : Mairie de Bessèges' })).toBeFocused()
+  await list.getByRole('button', { name: 'Monter : Mairie de Bessèges' }).click()
+  await expect(names().first()).toHaveText('Mairie de Bessèges')
+  await expect(list.getByRole('button', { name: 'Monter : Cévennes Sport' })).toBeEnabled()
+  await expect(list.getByRole('button', { name: 'Monter : Mairie de Bessèges' })).toBeDisabled()
+  await expect(list.getByRole('button', { name: 'Descendre : Pharmacie Centrale' })).toBeDisabled()
+
+  await list.getByRole('button', { name: 'Ajouter un partenaire' }).click()
+  await expect(names()).toHaveCount(7)
+  await expect(list).toContainText('7 / 40')
+  await expect(list.getByRole('listitem').last().getByLabel(/^Nom/)).toBeFocused()
+  await list.getByRole('listitem').last().getByLabel(/^Nom/).fill('Café du Centre')
+  await expect(names().last()).toHaveText('Café du Centre')
+
+  await list.getByRole('button', { name: 'Supprimer : Gard Rando' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Supprimer ce partenaire ?' })
+  await expect(dialog).toContainText('« Gard Rando »')
+  await dialog.getByRole('button', { name: 'Annuler' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(names()).toHaveCount(7)
+  await expect(preview().locator('#partenaires img[alt="Gard Rando"]')).toHaveCount(1)
+
+  await list.getByRole('button', { name: 'Supprimer : Gard Rando' }).click()
+  await page.getByRole('dialog', { name: 'Supprimer ce partenaire ?' }).getByRole('button', { name: 'Supprimer' }).click()
+  await expect(names()).toHaveCount(6)
+  await expect(names()).not.toContainText(['Gard Rando'])
+  await expect(preview().locator('#partenaires img[alt="Gard Rando"]')).toHaveCount(0)
+})
+
 test('une page inconnue de l’éditeur répond 404', async () => {
   const response = await page.goto('/pages/inconnue')
 

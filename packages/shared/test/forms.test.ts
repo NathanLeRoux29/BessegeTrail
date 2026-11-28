@@ -1,15 +1,18 @@
 import { z } from 'zod'
 import { describe, expect, it } from 'vitest'
 import { blockSchemas } from '../shared/content/blocks'
-import { fieldConstraints, formInputs, getAt, sectionForms, setAt, type FormField } from '../shared/content/forms'
+import { appendListItem, fieldConstraints, formInputs, getAt, listLimit, moveListItem, newListItem, removeListItem, sectionForms, sectionPaths, setAt, type FormField } from '../shared/content/forms'
 import { editorPages } from '../shared/content/pages'
 import { blockIssues } from '../shared/content/validation'
 
-// Le schéma JSON d'un bloc a-t-il un champ à ce chemin ?
+// Le schéma JSON d'un bloc a-t-il un champ à ce chemin ? Un segment numérique
+// désigne un élément de liste.
 function hasPath(schema: Record<string, unknown>, path: string): boolean {
   let node: Record<string, unknown> | undefined = schema
   for (const segment of path.split('.')) {
-    node = (node?.properties as Record<string, Record<string, unknown>> | undefined)?.[segment]
+    node = /^\d+$/.test(segment)
+      ? node?.items as Record<string, unknown> | undefined
+      : (node?.properties as Record<string, Record<string, unknown>> | undefined)?.[segment]
   }
   return node !== undefined
 }
@@ -36,13 +39,15 @@ describe('formulaires de l’éditeur', () => {
     }
   })
 
-  it('formInputs aplatit les lignes et les groupes', () => {
+  it('formInputs aplatit les lignes, les groupes et les listes (premier élément)', () => {
     const fields: FormField[] = [
       { type: 'row', fields: [{ type: 'text', path: 'a', label: 'A' }, { type: 'url', path: 'b', label: 'B' }] },
       { type: 'group', label: 'G', fields: [{ type: 'toggle', path: 'c', label: 'C' }] },
+      { type: 'list', path: 'items', label: 'Éléments', item: { name: 'élément', title: 'd' }, fields: [{ type: 'text', path: 'd', label: 'D' }] },
     ]
 
-    expect(formInputs(fields).map(field => field.path)).toEqual(['a', 'b', 'c'])
+    expect(formInputs(fields).map(field => field.path)).toEqual(['a', 'b', 'c', 'items.0.d'])
+    expect(sectionPaths(fields)).toEqual(['a', 'b', 'c', 'items'])
   })
 })
 
@@ -54,8 +59,51 @@ describe('contraintes des champs', () => {
     expect(fieldConstraints('home.hero', 'showCountdown')).toEqual({ required: false })
   })
 
+  it('CNT-03 : les contraintes d’un champ dans un élément de liste', () => {
+    expect(fieldConstraints('infos.faq', 'items.2.question')).toEqual({ required: true, maxLength: 120 })
+    expect(fieldConstraints('home.partenaires', 'items.0.url')).toEqual({ required: false, maxLength: 500 })
+  })
+
   it('un chemin inconnu n’a pas de contrainte', () => {
     expect(fieldConstraints('home.hero', 'inconnu.champ')).toEqual({ required: false })
+  })
+})
+
+describe('listes', () => {
+  it('EDI-13 : nombre maximal d’éléments lu dans le schéma', () => {
+    expect(listLimit('infos.faq', 'items')).toBe(30)
+    expect(listLimit('home.partenaires', 'items')).toBe(40)
+    expect(listLimit('header', 'menu')).toBe(8)
+  })
+
+  it('EDI-13 : monter ou descendre un élément', () => {
+    const list = ['a', 'b', 'c']
+
+    moveListItem(list, 0, 1)
+    expect(list).toEqual(['b', 'a', 'c'])
+    moveListItem(list, 2, -1)
+    expect(list).toEqual(['b', 'c', 'a'])
+  })
+
+  it('EDI-13 : un élément ne sort pas de la liste', () => {
+    const list = ['a', 'b']
+
+    moveListItem(list, 0, -1)
+    moveListItem(list, 1, 1)
+    expect(list).toEqual(['a', 'b'])
+  })
+
+  it('EDI-13 : ajouter un élément à la fin, en supprimer un', () => {
+    const list = [{ name: 'a' }]
+
+    expect(appendListItem(list, { name: 'b' })).toBe(list[1])
+    removeListItem(list, 0)
+    expect(list).toEqual([{ name: 'b' }])
+  })
+
+  it('EDI-13 : un nouvel élément prend les valeurs par défaut du schéma', () => {
+    expect(newListItem('infos.faq', 'items')).toEqual({ question: 'Question', answer: '' })
+    expect(newListItem('home.partenaires', 'items')).toEqual({ name: 'Partenaire', logo: '', url: '' })
   })
 })
 
@@ -65,6 +113,7 @@ describe('chemins des champs', () => {
 
     expect(getAt(block, 'cta.label')).toBe('S’inscrire')
     expect(getAt(block, 'cta.absent')).toBeUndefined()
+    expect(getAt({ items: [{ name: 'A' }, { name: 'B' }] }, 'items.1.name')).toBe('B')
     setAt(block, 'cta.label', 'Je m’inscris')
     expect(block.cta.label).toBe('Je m’inscris')
   })

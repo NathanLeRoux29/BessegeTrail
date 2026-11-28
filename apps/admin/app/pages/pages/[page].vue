@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { formInputs, sectionForms } from '#bessege/content/forms'
+import { sectionForms, sectionPaths } from '#bessege/content/forms'
 import { editorPages, type EditorSection } from '#bessege/content/pages'
 import { blockIssues } from '#bessege/content/validation'
 import { editorMessage, previewMessage } from '~/utils/preview'
@@ -30,8 +30,8 @@ const working = reactive<Record<string, Record<string, unknown>>>(Object.fromEnt
 const issues = computed(() => Object.fromEntries(page.keys.map(key => [key, blockIssues(key, working[key])])))
 const errorCount = computed(() => Object.values(issues.value).flat().length)
 function sectionErrors(section: EditorSection) {
-  const paths = formInputs(sectionForms[section.id] ?? []).map(field => field.path)
-  return issues.value[section.block]!.filter(issue => paths.includes(issue.path)).length
+  const paths = sectionPaths(sectionForms[section.id] ?? [])
+  return issues.value[section.block]!.filter(issue => paths.some(path => issue.path === path || issue.path.startsWith(`${path}.`))).length
 }
 
 // EDI-02 : une seule section dépliée à la fois, la première à l'ouverture.

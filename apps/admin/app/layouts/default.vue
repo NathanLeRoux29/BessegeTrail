@@ -4,6 +4,7 @@
     <main class="main">
       <slot />
     </main>
+    <ConfirmDialog />
   </div>
 </template>
 

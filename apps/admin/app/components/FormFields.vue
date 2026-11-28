@@ -11,6 +11,8 @@ const props = defineProps<{
   block: Record<string, unknown>
   issues: FieldIssue[]
   idPrefix: string
+  // Chemin de l'objet lié depuis la racine du bloc (« items.2. ») : contraintes.
+  pathPrefix?: string
 }>()
 
 const errorFor = (path: string) => props.issues.find(issue => issue.path === path)?.message
@@ -31,6 +33,7 @@ const errorFor = (path: string) => props.issues.find(issue => issue.path === pat
         :block="block"
         :issues="issues"
         :id-prefix="idPrefix"
+        :path-prefix="pathPrefix"
       />
     </div>
     <fieldset
@@ -50,13 +53,23 @@ const errorFor = (path: string) => props.issues.find(issue => issue.path === pat
         :block="block"
         :issues="issues"
         :id-prefix="idPrefix"
+        :path-prefix="pathPrefix"
       />
     </fieldset>
+    <FormList
+      v-else-if="field.type === 'list'"
+      :field="field"
+      :block-key="blockKey"
+      :items="getAt(block, field.path) as Record<string, unknown>[]"
+      :issues="issues"
+      :id-prefix="idPrefix"
+      :path-prefix="pathPrefix ?? ''"
+    />
     <FormInput
       v-else
       :id="`${idPrefix}-${field.path}`"
       :field="field"
-      :constraints="fieldConstraints(blockKey, field.path)"
+      :constraints="fieldConstraints(blockKey, `${pathPrefix ?? ''}${field.path}`)"
       :error="errorFor(field.path)"
       :model-value="getAt(block, field.path)"
       @update:model-value="setAt(block, field.path, $event)"
