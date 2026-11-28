@@ -2,6 +2,7 @@
 // responsive (accessibilite.spec.ts). Chaque nouvelle page du site s'ajoute ici.
 export const publicPages = [
   '/',
+  '/infos-pratiques',
   '/epreuves/trail-40',
   '/epreuves/trail-20',
   '/epreuves/trail-13',

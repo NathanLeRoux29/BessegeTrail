@@ -62,4 +62,11 @@ describe('site avec une base', async () => {
     expect((await fetch(url('/epreuves/trail-13'))).status).toBe(404)
     expect((await fetch(url('/epreuves/trail-40'))).status).toBe(200)
   })
+
+  it('INF-02 : la page Infos pratiques répond 200 même avec ses deux sections masquées', async () => {
+    const response = await fetch(url('/infos-pratiques'))
+
+    expect(response.status).toBe(200)
+    expect(await response.text()).toMatch(/<h1[^>]*>\s*Infos pratiques\s*<\/h1>/)
+  })
 })
