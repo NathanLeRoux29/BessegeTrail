@@ -2,6 +2,12 @@ import { expect, test, type Page } from '@playwright/test'
 
 // Bandeau des 6 partenaires de démo, plus larges que l'écran : il défile.
 
+// La pause prend effet à l'image suivante : on laisse le temps de s'arrêter avant
+// de relever la position de référence.
+async function settle(page: Page) {
+  await page.waitForTimeout(150)
+}
+
 function trackOffset(page: Page) {
   return page.locator('#partenaires .marquee-track').first().evaluate(track => new DOMMatrix(getComputedStyle(track).transform).m41)
 }
@@ -29,12 +35,14 @@ test('ACC-32 : le défilement s’arrête au survol, au focus et avec le bouton 
   const toggle = page.getByRole('button', { name: 'Mettre en pause le défilement' })
 
   await marquee.hover()
+  await settle(page)
   const hovered = await trackOffset(page)
   await page.waitForTimeout(400)
   expect(await trackOffset(page)).toBe(hovered)
 
   await page.mouse.move(0, 0)
   await page.locator('#partenaires .marquee-track:not([aria-hidden]) a').first().focus()
+  await settle(page)
   const focused = await trackOffset(page)
   await page.waitForTimeout(400)
   expect(await trackOffset(page)).toBe(focused)
@@ -42,6 +50,7 @@ test('ACC-32 : le défilement s’arrête au survol, au focus et avec le bouton 
   await toggle.click()
   await page.mouse.move(0, 0)
   await expect(page.getByRole('button', { name: 'Reprendre le défilement' })).toHaveAttribute('aria-pressed', 'true')
+  await settle(page)
   const paused = await trackOffset(page)
   await page.waitForTimeout(400)
   expect(await trackOffset(page)).toBe(paused)
