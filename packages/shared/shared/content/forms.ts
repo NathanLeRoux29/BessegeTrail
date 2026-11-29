@@ -137,6 +137,12 @@ function targetLabel(target: string): string {
   return `${page.label} › ${page.sections.find(section => section.preview === `#${anchor}`)?.label ?? anchor}`
 }
 
+const legalForm: FormField[] = [
+  title(),
+  { type: 'rich', path: 'text', label: 'Texte', help: 'Intertitres : bouton « Titre » de la barre de mise en forme.' },
+  seoGroup,
+]
+
 export const sectionForms: Record<string, FormField[]> = {
   // Accueil (spec 02)
   'home.hero': [
@@ -253,8 +259,9 @@ export const sectionForms: Record<string, FormField[]> = {
     { type: 'url', path: 'resultsUrl', label: 'Lien des résultats', help: 'À renseigner après la course. Vide : pas de bouton.' },
     seoGroup,
   ],
-  'page.mentions-legales': [title()],
-  'page.confidentialite': [title()],
+  // Pages légales (spec 01, SOC-08)
+  'page.mentions-legales': legalForm,
+  'page.confidentialite': legalForm,
   // Éléments communs (spec 01)
   'settings': [
     { type: 'text', path: 'eventName', label: 'Nom de l’événement' },

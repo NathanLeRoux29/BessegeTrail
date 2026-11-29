@@ -22,7 +22,8 @@ async function open(section: string) {
   const toggle = form().getByRole('button', { name: section, exact: true })
   if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click()
 }
-const field = (label: string) => form().getByLabel(new RegExp(`^${label}`))
+// Champ par son libellé exact, astérisque des champs obligatoires comprise.
+const field = (label: string) => form().getByLabel(new RegExp(`^${label}( \\*)?( \\(obligatoire\\))?$`))
 
 // Quitte l'éditeur sans enregistrer : la navigation complète ne passe pas par
 // le routeur, Playwright accepte la confirmation du navigateur (EDI-21).
@@ -259,5 +260,34 @@ test('éléments communs : un lien de menu vers /infos-pratiques#faq s’affiche
 
   await expect(preview().locator('.site-header a[href="/infos-pratiques#faq"]').filter({ hasText: 'Questions' })).toHaveCount(1)
   await expect(added.getByLabel(/^Destination/)).toHaveAttribute('list', /-suggestions$/)
+  await leaveWithoutSaving()
+})
+
+test('pages légales : le titre et le texte se modifient, s’affichent dans l’aperçu et s’enregistrent', async () => {
+  await page.goto('/pages/mentions-legales')
+  await expect(preview().locator('.legal-hero h1')).toHaveText('Mentions légales')
+
+  await field('Titre').fill('Informations légales')
+  await expect(preview().locator('.legal-hero h1')).toHaveText('Informations légales')
+  const text = form().getByRole('textbox', { name: 'Texte', exact: true })
+  await text.click()
+  await page.keyboard.press('ControlOrMeta+End')
+  await page.keyboard.press('Enter')
+  await form().getByRole('toolbar', { name: 'Mise en forme : Texte' }).getByRole('button', { name: 'Intertitre' }).click()
+  await page.keyboard.type('Crédits photos')
+  // La page légale rend les intertitres en h2 (sous son h1).
+  await expect(preview().locator('.legal-body h2').last()).toHaveText('Crédits photos')
+
+  await page.getByRole('button', { name: 'Enregistrer le brouillon' }).click()
+  await expect(page.getByRole('status', { name: 'État de la page' })).toContainText('Modifications non publiées')
+  await page.reload()
+  await expect(field('Titre')).toHaveValue('Informations légales')
+  await expect(form().getByRole('textbox', { name: 'Texte', exact: true }).locator('h3').last()).toHaveText('Crédits photos')
+
+  // Confidentialité : même formulaire ; son enregistrement est couvert par publication.spec.
+  await page.goto('/pages/confidentialite')
+  await field('Titre').fill('Vos données')
+  await expect(preview().locator('.legal-hero h1')).toHaveText('Vos données')
+  await expect(form().getByRole('toolbar', { name: 'Mise en forme : Texte' })).toBeVisible()
   await leaveWithoutSaving()
 })

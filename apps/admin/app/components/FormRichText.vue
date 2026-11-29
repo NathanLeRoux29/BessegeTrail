@@ -107,14 +107,11 @@ watch(model, (value) => {
         v-for="tool in tools"
         :key="tool.label"
         type="button"
-        :aria-label="tool.label"
         :title="tool.label"
         @mousedown.prevent
         @click="tool.action"
       >
-        <strong v-if="tool.label === 'Gras'">G</strong><em v-else-if="tool.label === 'Italique'">I</em><template v-else>
-          {{ tool.text }}
-        </template>
+        <span aria-hidden="true"><strong v-if="tool.label === 'Gras'">G</strong><em v-else-if="tool.label === 'Italique'">I</em><template v-else>{{ tool.text }}</template></span><span class="visually-hidden">{{ tool.label }}</span>
       </button>
     </div>
     <div

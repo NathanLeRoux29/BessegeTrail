@@ -7,7 +7,10 @@ describe('FormRichText', () => {
     const wrapper = await mountSuspended(FormRichText, { props: { id: 'texte', field: { type: 'rich', path: 'text', label: 'Texte' }, modelValue: '<p>Bonjour</p>' } })
 
     expect(wrapper.get('[role="toolbar"]').attributes('aria-label')).toBe('Mise en forme : Texte')
-    expect(wrapper.findAll('[role="toolbar"] button').map(button => button.attributes('aria-label'))).toEqual(['Gras', 'Italique', 'Lien', 'Liste à puces', 'Liste numérotée', 'Intertitre'])
+    const buttons = wrapper.findAll('[role="toolbar"] button')
+    expect(buttons.map(button => button.get('.visually-hidden').text())).toEqual(['Gras', 'Italique', 'Lien', 'Liste à puces', 'Liste numérotée', 'Intertitre'])
+    // EDI-24 : nom accessible tiré du contenu, sans aria-label qui contredirait le texte visible.
+    expect(buttons.every(button => button.attributes('aria-label') === undefined)).toBe(true)
   })
 
   it('EDI-15 : le texte s’édite dans une zone nommée par son libellé', async () => {

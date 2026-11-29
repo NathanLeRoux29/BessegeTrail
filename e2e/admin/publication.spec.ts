@@ -22,7 +22,7 @@ const siteTitle = async () => {
 }
 const status = () => page.getByRole('status', { name: 'État de la page' })
 const messages = () => page.getByRole('region', { name: 'Messages' })
-const title = () => page.getByRole('region', { name: 'Formulaire' }).getByLabel(/^Titre/)
+const title = () => page.getByRole('region', { name: 'Formulaire' }).getByLabel(/^Titre( \*)?( \(obligatoire\))?$/)
 
 test('EDI-17 : la page affiche son état, « Publié », et sa dernière action', async () => {
   await page.goto('/pages/confidentialite')
@@ -154,7 +154,7 @@ test('EDI-21 : sans saisie en cours, on quitte la page sans question', async () 
 test('EDI-21 : fermer l’onglet avec des saisies non enregistrées demande confirmation', async () => {
   const tab = await context.newPage()
   await tab.goto('/pages/confidentialite')
-  await tab.getByRole('region', { name: 'Formulaire' }).getByLabel(/^Titre/).click()
+  await tab.getByRole('region', { name: 'Formulaire' }).getByLabel(/^Titre( \*)?( \(obligatoire\))?$/).click()
   await tab.keyboard.type(' !')
   const dialog = tab.waitForEvent('dialog')
 
