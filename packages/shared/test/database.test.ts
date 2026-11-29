@@ -39,10 +39,10 @@ function appliedMigrations(file: string): number {
 }
 
 describe('prepareDatabase (démarrage de l’admin)', () => {
-  it('CNT-26 : les migrations créent les tables blocks, users et page_versions sur une base vide', () => {
+  it('CNT-26 : les migrations créent les tables blocks, users, page_versions et content_migrations sur une base vide', () => {
     prepareDatabase(path, migrations)
 
-    expect(tableNames(path)).toEqual(['blocks', 'page_versions', 'users'])
+    expect(tableNames(path)).toEqual(['blocks', 'content_migrations', 'page_versions', 'users'])
   })
 
   it('CNT-26 : relancer les migrations ne change rien', () => {

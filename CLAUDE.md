@@ -208,7 +208,11 @@ Prévues plus tard : `pnpm content:pull` et `pnpm content:reset` (#74).
 - Le code monte par Git (`dev → preprod → main`). Le contenu (base SQLite et
   uploads) reste sur le serveur et ne descend que `prod → préprod → local`.
 - Ajouter un champ : prévoir une valeur par défaut dans le schéma. Renommer,
-  déplacer ou supprimer : écrire une migration de contenu testée (CNT-30 à CNT-33).
+  déplacer ou supprimer : écrire une migration de contenu testée (CNT-30 à CNT-33),
+  ajoutée à la fin de `contentMigrations` (`apps/admin/server/utils/content-migrations.ts`),
+  avec son test `apps/admin/test/content-migrations/<id>.test.ts` (modèle dans le
+  README du dossier). L'admin l'applique au démarrage (publié, brouillons,
+  historique) puis valide tout le contenu : invalide, il ne démarre pas.
 - Ne jamais versionner de contenu réel ni de base de données.
 
 ## Branches, commits et versions

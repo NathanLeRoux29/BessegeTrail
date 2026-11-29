@@ -40,3 +40,9 @@ export const pageVersions = sqliteTable('page_versions', {
   publishedAt: integer('published_at', { mode: 'timestamp' }).notNull(),
   publishedBy: integer('published_by').references(() => users.id),
 }, table => [index('page_versions_page_idx').on(table.page, table.publishedAt)])
+
+// Migrations de contenu déjà appliquées (CNT-31) : chacune ne s'exécute qu'une fois.
+export const contentMigrations = sqliteTable('content_migrations', {
+  id: text('id').primaryKey(),
+  appliedAt: integer('applied_at', { mode: 'timestamp' }).notNull(),
+})
