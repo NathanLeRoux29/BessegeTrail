@@ -1,0 +1,70 @@
+# Caddy (spec 09, DEP-04 et DEP-05) : certificats HTTPS automatiques (Let's
+# Encrypt), /uploads servi directement depuis le volume de chaque environnement,
+# préprod protégée par mot de passe et non indexée.
+{
+	email {$ACME_EMAIL}
+}
+
+# Préprod : mot de passe (DEP-04), pas d'indexation (DEP-05).
+(preprod) {
+	basic_auth {
+		{$PREPROD_USER} {$PREPROD_PASSWORD_HASH}
+	}
+	header X-Robots-Tag "noindex, nofollow"
+	respond /robots.txt "User-agent: *\nDisallow: /" 200
+}
+
+trail-besseges.fr {
+	encode zstd gzip
+	handle_path /uploads/* {
+		root * /srv/uploads/prod
+		header Cache-Control "public, max-age=31536000, immutable"
+		header X-Content-Type-Options nosniff
+		file_server
+	}
+	reverse_proxy site-prod:3000
+}
+
+www.trail-besseges.fr {
+	redir https://trail-besseges.fr{uri} permanent
+}
+
+admin.trail-besseges.fr {
+	encode zstd gzip
+	handle_path /uploads/* {
+		root * /srv/uploads/prod
+		header Cache-Control "public, max-age=31536000, immutable"
+		header X-Content-Type-Options nosniff
+		file_server
+	}
+	reverse_proxy admin-prod:3000
+}
+
+stats.trail-besseges.fr {
+	encode zstd gzip
+	reverse_proxy umami:3000
+}
+
+preprod.trail-besseges.fr {
+	import preprod
+	encode zstd gzip
+	handle_path /uploads/* {
+		root * /srv/uploads/preprod
+		header Cache-Control "public, max-age=31536000, immutable"
+		header X-Content-Type-Options nosniff
+		file_server
+	}
+	reverse_proxy site-preprod:3000
+}
+
+admin.preprod.trail-besseges.fr {
+	import preprod
+	encode zstd gzip
+	handle_path /uploads/* {
+		root * /srv/uploads/preprod
+		header Cache-Control "public, max-age=31536000, immutable"
+		header X-Content-Type-Options nosniff
+		file_server
+	}
+	reverse_proxy admin-preprod:3000
+}

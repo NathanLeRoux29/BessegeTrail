@@ -1,0 +1,126 @@
+# Production et préprod sur le même serveur (spec 09, DEP-03) : Caddy en frontal
+# (HTTPS, /uploads), site et admin de chaque environnement, Umami et sa base.
+# Copié sur le serveur par le déploiement, avec le Caddyfile ; les variables
+# (versions, secrets) viennent du fichier .env du serveur (modèle : prod.env.example),
+# jamais de ce fichier (AUT-18).
+name: trail-besseges
+
+x-app: &app
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: '3' }
+
+services:
+  caddy:
+    <<: *app
+    image: caddy:2.11.9-alpine
+    ports:
+      - 80:80
+      - 443:443
+      - 443:443/udp
+    environment:
+      ACME_EMAIL: ${ACME_EMAIL:?}
+      PREPROD_USER: ${PREPROD_USER:?}
+      PREPROD_PASSWORD_HASH: ${PREPROD_PASSWORD_HASH:?}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+      # DEP-04 : Caddy sert les fichiers envoyés, en lecture seule.
+      - uploads-prod:/srv/uploads/prod:ro
+      - uploads-preprod:/srv/uploads/preprod:ro
+    depends_on: [site-prod, admin-prod, site-preprod, admin-preprod, umami]
+
+  # Production : trail-besseges.fr et admin.trail-besseges.fr
+  admin-prod:
+    <<: *app
+    image: ghcr.io/nathanleroux29/bessege-admin:${PROD_VERSION:?}
+    environment:
+      NUXT_APP_SECRET: ${PROD_APP_SECRET:?}
+      NUXT_PUBLIC_SITE_URL: https://trail-besseges.fr
+      NUXT_SITE_HEALTH_URL: http://site-prod:3000/api/health
+      NUXT_UMAMI_URL: http://umami:3000
+      NUXT_UMAMI_USERNAME: ${UMAMI_USERNAME:?}
+      NUXT_UMAMI_PASSWORD: ${UMAMI_PASSWORD:?}
+      NUXT_UMAMI_WEBSITE_ID: ${UMAMI_WEBSITE_ID:?}
+    # CNT-28 : la base et les fichiers survivent aux déploiements.
+    volumes:
+      - data-prod:/data
+      - uploads-prod:/uploads
+
+  site-prod:
+    <<: *app
+    image: ghcr.io/nathanleroux29/bessege-site:${PROD_VERSION:?}
+    environment:
+      NUXT_PUBLIC_SITE_URL: https://trail-besseges.fr
+      # SOC-26 : statistiques de visite en production seulement.
+      NUXT_PUBLIC_UMAMI_HOST: https://stats.trail-besseges.fr
+      NUXT_PUBLIC_UMAMI_WEBSITE_ID: ${UMAMI_WEBSITE_ID:?}
+    volumes:
+      - data-prod:/data:ro
+      - uploads-prod:/uploads:ro
+    # DEP-15 : l'admin applique les migrations avant le démarrage du site.
+    depends_on:
+      admin-prod:
+        condition: service_healthy
+
+  # Préprod : preprod.trail-besseges.fr et admin.preprod.trail-besseges.fr,
+  # protégés par mot de passe (Caddy), sans statistiques.
+  admin-preprod:
+    <<: *app
+    image: ghcr.io/nathanleroux29/bessege-admin:${PREPROD_VERSION:?}
+    environment:
+      NUXT_APP_SECRET: ${PREPROD_APP_SECRET:?}
+      NUXT_PUBLIC_SITE_URL: https://preprod.trail-besseges.fr
+      NUXT_SITE_HEALTH_URL: http://site-preprod:3000/api/health
+    volumes:
+      - data-preprod:/data
+      - uploads-preprod:/uploads
+
+  site-preprod:
+    <<: *app
+    image: ghcr.io/nathanleroux29/bessege-site:${PREPROD_VERSION:?}
+    environment:
+      NUXT_PUBLIC_SITE_URL: https://preprod.trail-besseges.fr
+    volumes:
+      - data-preprod:/data:ro
+      - uploads-preprod:/uploads:ro
+    depends_on:
+      admin-preprod:
+        condition: service_healthy
+
+  # Statistiques de visite (stats.trail-besseges.fr), version figée.
+  umami:
+    <<: *app
+    image: ghcr.io/umami-software/umami:3.4.1
+    environment:
+      DATABASE_URL: ${UMAMI_DATABASE_URL:?}
+      APP_SECRET: ${UMAMI_APP_SECRET:?}
+    depends_on:
+      umami-db:
+        condition: service_healthy
+
+  umami-db:
+    <<: *app
+    image: postgres:17.11-alpine
+    environment:
+      POSTGRES_DB: umami
+      POSTGRES_USER: umami
+      POSTGRES_PASSWORD: ${UMAMI_DB_PASSWORD:?}
+    volumes:
+      - umami-db:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U umami -d umami]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  caddy-data:
+  caddy-config:
+  data-prod:
+  uploads-prod:
+  data-preprod:
+  uploads-preprod:
+  umami-db:

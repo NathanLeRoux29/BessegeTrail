@@ -50,9 +50,11 @@ updates:
       - dependency-name: node
         update-types: [version-update:semver-major]
 
-  # Images de compose.yaml (environnement de développement).
+  # Images des Compose : développement (compose.yaml), e2e et production (docker/).
   - package-ecosystem: docker-compose
-    directory: /
+    directories:
+      - /
+      - /docker
     target-branch: dev
     schedule:
       interval: weekly

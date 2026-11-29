@@ -197,6 +197,10 @@ describe('Dependabot', () => {
     expect(updates().map(entry => entry['package-ecosystem']).sort()).toEqual(['docker', 'docker-compose', 'github-actions', 'npm'])
   })
 
+  it('DEP-21 : suit les images des Compose de dev, d’e2e et de production', () => {
+    expect(update('docker-compose')?.directories).toEqual(['/', '/docker'])
+  })
+
   it('DEP-21 : vérifie chaque semaine et ouvre ses PR vers dev', () => {
     for (const entry of updates()) {
       expect(entry.schedule.interval).toBe('weekly')
