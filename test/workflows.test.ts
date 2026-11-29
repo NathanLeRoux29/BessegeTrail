@@ -230,6 +230,10 @@ describe('Dependabot', () => {
     expect(ignoresMajor(update('npm'), '@types/node')).toBe(true)
   })
 
+  it('DEP-21 : ne propose pas semantic-release 26, qui exige Node 26 (les releases tournent sous Node 24)', () => {
+    expect(ignoresMajor(update('npm'), 'semantic-release')).toBe(true)
+  })
+
   it('DEP-21 : ne propose pas la version 10 du preset conventionalcommits, incompatible avec semantic-release', () => {
     expect(ignoresMajor(update('npm'), 'conventional-changelog-conventionalcommits')).toBe(true)
   })

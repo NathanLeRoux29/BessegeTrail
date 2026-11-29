@@ -30,6 +30,9 @@ updates:
       # n'utilise pas encore (test/release.test.ts échoue).
       - dependency-name: conventional-changelog-conventionalcommits
         update-types: [version-update:semver-major]
+      # La 26 exige Node 26.13 ; les releases tournent sous Node 24 (.nvmrc).
+      - dependency-name: semantic-release
+        update-types: [version-update:semver-major]
 
   # Images de base de docker/app.Dockerfile.
   - package-ecosystem: docker

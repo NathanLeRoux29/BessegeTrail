@@ -124,7 +124,7 @@ dépendance ou la configuration d'une app change.
   (action GitHub : accord explicite de l'utilisateur). Aucune exception, pas de
   push direct sur `preprod` ni `main`, même pour un correctif urgent.
 - Sécurité GitHub : Dependabot (`.github/dependabot.yml`, chaque lundi, PR vers
-  `dev`, majeures de Node, `@types/node`, PostgreSQL, TypeScript et du preset
+  `dev`, majeures de Node, `@types/node`, PostgreSQL, TypeScript, semantic-release et du preset
   `conventionalcommits` ignorées : chaque exclusion est justifiée en commentaire
   dans le fichier). CodeQL, secret
   scanning et push protection sont activés dans les réglages du dépôt, sans
