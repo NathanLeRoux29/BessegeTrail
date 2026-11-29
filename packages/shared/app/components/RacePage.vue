@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { PropType } from 'vue'
+import { statsAttributes } from '#bessege/content/stats'
 import { frenchNumber, gpxFileName, raceFigures, type VisibleRace } from '#bessege/content/races'
 
 // Page d'une épreuve (spec 03), rendue par le site avec le contenu publié et par
@@ -111,6 +112,7 @@ const maps = computed(() => [
         <!-- EPR-06 à EPR-08 : liens externes, nom accessible explicite. -->
         <AppButton
           v-if="race.registerUrl"
+          v-bind="statsAttributes('register', race.name)"
           :to="race.registerUrl"
           target="_blank"
           rel="noopener"
@@ -125,6 +127,7 @@ const maps = computed(() => [
         </p>
         <AppButton
           v-if="race.resultsUrl"
+          v-bind="statsAttributes('results', race.name)"
           variant="secondary"
           :to="race.resultsUrl"
           target="_blank"

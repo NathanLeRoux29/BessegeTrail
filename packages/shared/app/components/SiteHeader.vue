@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { PropType } from 'vue'
+import { allRaces, statsAttributes } from '#bessege/content/stats'
 import type { BlockContent } from '#bessege/content/blocks'
 
 // Header du site (SOC-01 à SOC-05), aussi rendu par l'aperçu de l'admin : le
@@ -115,6 +116,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
 
       <AppButton
         v-if="ctaUrl"
+        v-bind="statsAttributes('register', allRaces)"
         class="header-cta"
         :to="ctaUrl"
         target="_blank"

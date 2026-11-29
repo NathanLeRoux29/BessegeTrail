@@ -34,6 +34,12 @@ describe('HomeHero', () => {
     expect(cta.text()).toBe('Je m’inscris (nouvel onglet)')
   })
 
+  it('SOC-27 : un clic sur le bouton d’inscription de la bannière est un événement, pour toutes les épreuves', async () => {
+    const wrapper = await mountHero()
+
+    expect(wrapper.get('a.button--primary').attributes()).toMatchObject({ 'data-umami-event': 'inscription', 'data-umami-event-epreuve': 'Toutes les épreuves' })
+  })
+
   it('ACC-05 : sans lien propre, le bouton mène au lien d’inscription général', async () => {
     const wrapper = await mountHero({ hero: { cta: { label: 'S’inscrire', url: '' } } })
 

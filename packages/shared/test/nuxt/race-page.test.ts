@@ -99,6 +99,13 @@ describe('RacePage', () => {
     expect(button.text().replace(/\s+/g, ' ')).toBe('Voir les résultats : La Cévenole (nouvel onglet)')
   })
 
+  it('SOC-27 : les clics sur « S’inscrire » et « Voir les résultats » sont des événements, avec le nom de l’épreuve', async () => {
+    const wrapper = await mountRace({ registerUrl: 'https://inscription.example.org/cevenole', resultsUrl: 'https://resultats.example.org/cevenole' })
+
+    expect(wrapper.get('a.button--primary').attributes()).toMatchObject({ 'data-umami-event': 'inscription', 'data-umami-event-epreuve': 'La Cévenole' })
+    expect(wrapper.get('a.button--secondary').attributes()).toMatchObject({ 'data-umami-event': 'resultats', 'data-umami-event-epreuve': 'La Cévenole' })
+  })
+
   it('EPR-09 : un lien « Toutes les épreuves » mène à la section des épreuves de l’accueil', async () => {
     const wrapper = await mountRace()
 

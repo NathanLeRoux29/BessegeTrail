@@ -6,15 +6,18 @@
 
 export type App = 'site' | 'admin'
 
-export function securityHeaders(app: App): Record<string, string> {
+// `statsHost` : serveur de statistiques du site (Umami, SOC-26), autorisé pour
+// son script et ses envois quand il est configuré.
+export function securityHeaders(app: App, statsHost = ''): Record<string, string> {
+  const stats = statsHost ? ` ${new URL(statsHost).origin}` : ''
   const csp = [
     'default-src \'self\'',
-    'script-src \'self\' \'unsafe-inline\'',
+    `script-src 'self' 'unsafe-inline'${stats}`,
     'style-src \'self\' \'unsafe-inline\'',
     // blob: : aperçu dans l'admin d'une image choisie avant son envoi.
     `img-src 'self' data:${app === 'admin' ? ' blob:' : ''}`,
     'font-src \'self\'',
-    'connect-src \'self\'',
+    `connect-src 'self'${stats}`,
     // AUT-15 : affichage seulement dans un cadre de la même origine (aperçu).
     'frame-ancestors \'self\'',
     'object-src \'none\'',

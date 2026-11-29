@@ -30,6 +30,14 @@ describe('securityHeaders', () => {
     expect(securityHeaders('site')['X-Robots-Tag']).toBeUndefined()
   })
 
+  it('SOC-26 : le site autorise le serveur de statistiques (script et envoi), seulement s’il est configuré', () => {
+    const csp = directives(securityHeaders('site', 'https://stats.trail-besseges.fr/')['Content-Security-Policy'])
+
+    expect(csp['script-src']).toContain('https://stats.trail-besseges.fr')
+    expect(csp['connect-src']).toContain('https://stats.trail-besseges.fr')
+    expect(directives(securityHeaders('site')['Content-Security-Policy'])['script-src']).toEqual(['\'self\'', '\'unsafe-inline\''])
+  })
+
   it('l’admin peut afficher l’aperçu d’une image choisie avant envoi (blob:)', () => {
     expect(directives(securityHeaders('admin')['Content-Security-Policy'])['img-src']).toContain('blob:')
   })

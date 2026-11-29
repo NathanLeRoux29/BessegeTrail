@@ -22,6 +22,13 @@ export default defineNuxtConfig({
     // Fichiers envoyés depuis l'admin (NUXT_UPLOADS_DIR) : /uploads dans les images
     // et Compose, .data/uploads à la racine du dépôt sans Docker.
     uploadsDir: fileURLToPath(new URL('../../.data/uploads', import.meta.url)),
+    public: {
+      // Statistiques de visite du site (SOC-26), en production seulement :
+      // NUXT_PUBLIC_UMAMI_HOST (https://stats.trail-besseges.fr) et
+      // NUXT_PUBLIC_UMAMI_WEBSITE_ID. Vides : aucun script, CSP inchangée.
+      umamiHost: '',
+      umamiWebsiteId: '',
+    },
   },
   // Schémas et contenu de démo des blocs (spec 05), importés par les deux apps.
   // « #shared » désigne le dossier shared/ de chaque app, pas celui du layer.

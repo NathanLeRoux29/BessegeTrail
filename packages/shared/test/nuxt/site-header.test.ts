@@ -40,6 +40,12 @@ describe('SiteHeader', () => {
     expect(cta.attributes()).toMatchObject({ href: 'https://www.example.org/inscription-header', target: '_blank', rel: 'noopener' })
   })
 
+  it('SOC-27 : un clic sur le bouton d’inscription du header est un événement, pour toutes les épreuves', async () => {
+    const wrapper = await mountHeader()
+
+    expect(wrapper.get('.header-cta').attributes()).toMatchObject({ 'data-umami-event': 'inscription', 'data-umami-event-epreuve': 'Toutes les épreuves' })
+  })
+
   it('SOC-01 : sans lien, le bouton d’action mène au lien d’inscription général', async () => {
     const wrapper = await mountHeader({ header: { ...header, cta: { label: 'S’inscrire', url: '' } } })
 

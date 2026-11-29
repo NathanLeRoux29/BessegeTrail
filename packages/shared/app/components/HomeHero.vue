@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { PropType } from 'vue'
+import { allRaces, statsAttributes } from '#bessege/content/stats'
 import type { BlockContent } from '#bessege/content/blocks'
 
 // Bannière de l'accueil (ACC-05, ACC-06) : image de fond, nom de l'événement
@@ -41,6 +42,7 @@ const ctaUrl = computed(() => props.hero.cta.url || props.settings.registerUrl)
         <div class="hero-actions">
           <AppButton
             v-if="ctaUrl"
+            v-bind="statsAttributes('register', allRaces)"
             :to="ctaUrl"
             target="_blank"
             rel="noopener"
