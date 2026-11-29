@@ -76,6 +76,8 @@ Node 24 (`.nvmrc`) et pnpm 12 (champ `packageManager`). Depuis la racine :
 | `pnpm test:docker` | Vérifie les images Docker (DEP-01, AUT-19) et l'environnement Compose (DEP-02). Lent, Docker requis |
 | `pnpm admin:user create --email … --name …` | Crée un compte éditeur et affiche son mot de passe temporaire (aussi `reset-password`, `disable`). En production : `docker compose exec admin node .output/server/cli/admin-user.mjs …` |
 | `pnpm db:generate` | Écrit la migration Drizzle qui suit une modification du schéma (`packages/shared/server/database/schema.ts`) |
+| `BESSEGE_SERVER=deploy@… pnpm content:pull` | Charge dans le Docker local une copie du contenu de prod, sans comptes (DEP-34) |
+| `pnpm content:reset` | Revient au contenu de démonstration, comptes locaux gardés |
 | `docker build --file docker/app.Dockerfile --build-arg APP=site --tag bessege/site .` | Construit l'image d'une app (`APP=site` ou `admin`) |
 
 Avant de proposer un commit : `pnpm lint && pnpm typecheck && pnpm test`, plus
@@ -158,7 +160,10 @@ dépendance ou la configuration d'une app change.
   mode WAL** : le site lit depuis un volume en lecture seule. Les tests
   d'intégration passent une base temporaire (`setup({ env: { NUXT_DATABASE_PATH } })`).
 
-Prévues plus tard : `pnpm content:pull` et `pnpm content:reset` (#74).
+Scripts du serveur (déploiement, sauvegardes, restauration, copie vers la
+préprod, retour arrière) : `docker/scripts/`, décrits dans `docs/exploitation.md`
+et testés par `pnpm test:docker`. Le contenu ne remonte jamais vers la prod
+(DEP-35, vérifié par `test/content-flow.test.ts`).
 
 ## TDD (obligatoire)
 

@@ -1,0 +1,66 @@
+# DEP-17 : retour arrière manuel vers une version choisie, sur la préprod ou la
+# prod (Actions › rollback › Run workflow). Avec « contenu », la prod retrouve
+# aussi le contenu sauvegardé sous cette version avant le déploiement suivant
+# (DEP-31). Le serveur valide l'environnement et la version (rollback.sh).
+#
+# Secrets de chaque GitHub Environment (preprod, production) : SSH_HOST,
+# SSH_USER, SSH_KEY (clé privée dédiée) et SSH_KNOWN_HOSTS (ssh-keyscan).
+name: rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      environnement:
+        description: Environnement
+        type: choice
+        options: [preprod, production]
+        required: true
+      version:
+        description: Version à redéployer, sans « v » (ex. 1.4.0)
+        type: string
+        required: true
+      contenu:
+        description: Restaurer aussi le contenu sauvegardé sous cette version (production)
+        type: boolean
+        default: false
+
+# Un seul déploiement à la fois par environnement, jamais interrompu.
+concurrency:
+  group: deploiement-${{ inputs.environnement }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  rollback:
+    runs-on: ubuntu-24.04
+    environment: ${{ inputs.environnement }}
+    steps:
+      - name: Clé SSH du serveur
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Retour arrière
+        env:
+          SERVER: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
+          ENVIRONNEMENT: ${{ inputs.environnement }}
+          VERSION: ${{ inputs.version }}
+          CONTENU: ${{ inputs.contenu }}
+        run: |
+          # ssh transmet la commande au shell du serveur : la version est
+          # vérifiée ici, avant tout envoi.
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "Version invalide : $VERSION" >&2
+            exit 1
+          fi
+          target=preprod
+          if [ "$ENVIRONNEMENT" = production ]; then target=prod; fi
+          options=()
+          if [ "$CONTENU" = true ]; then options+=(--contenu); fi
+          ssh "$SERVER" /opt/bessege/scripts/rollback.sh "$target" "$VERSION" "${options[@]}"

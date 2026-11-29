@@ -18,6 +18,8 @@
     "test:docker": "vitest run --config docker/vitest.config.ts",
     "db:generate": "pnpm --filter @bessege/shared db:generate",
     "test:e2e": "docker compose --file docker/compose.e2e.yaml build && playwright test",
+    "content:pull": "bash scripts/content-pull.sh",
+    "content:reset": "bash scripts/content-reset.sh",
     "admin:user": "node apps/admin/scripts/build-cli.mjs apps/admin/.cli && node apps/admin/.cli/admin-user.mjs",
     "test:lighthouse": "docker compose --file docker/compose.e2e.yaml build && docker compose --file docker/compose.e2e.yaml up --wait --wait-timeout 120 && (lhci autorun; status=$?; docker compose --file docker/compose.e2e.yaml down --volumes; exit $status)"
   },
