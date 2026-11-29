@@ -23,8 +23,9 @@ test('EDI-24 : la barre latérale mène à chaque page à modifier', async () =>
     // Les autres fichiers de tests, en parallèle, laissent des brouillons.
     await expect(nav.getByRole('link', { name: new RegExp(`^${label}( \\(modifications non publiées\\))?$`) })).toBeVisible()
   }
-  await expect(page.getByRole('link', { name: 'Voir le site (nouvel onglet)' })).toHaveAttribute('href', 'http://127.0.0.1:14000')
-  await expect(page.getByRole('link', { name: 'Mon compte' })).toBeVisible()
+  const sidebar = page.getByRole('complementary')
+  await expect(sidebar.getByRole('link', { name: 'Voir le site (nouvel onglet)' })).toHaveAttribute('href', 'http://127.0.0.1:14000')
+  await expect(sidebar.getByRole('link', { name: 'Mon compte' })).toBeVisible()
 })
 
 test('EDI-24 : la barre latérale s’utilise au clavier', async () => {

@@ -41,6 +41,9 @@ services:
       NUXT_APP_SECRET: ${NUXT_APP_SECRET:-secret-de-developpement-local-assez-long}
       # Lien « Voir le site » de la barre latérale.
       NUXT_PUBLIC_SITE_URL: http://localhost:${SITE_PORT:-3000}
+      # Santé du site vue depuis l'admin, par le réseau Docker (DSH-02).
+      NUXT_SITE_HEALTH_URL: http://site:3000/api/health
+      NUXT_BACKUP_STATUS_PATH: /data/backup-status.json
     command: [./node_modules/.bin/nuxt, dev, --host, 0.0.0.0, --port, '3001']
     ports:
       - ${ADMIN_PORT:-3001}:3001

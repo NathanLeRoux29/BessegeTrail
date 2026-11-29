@@ -36,6 +36,8 @@ services:
       NUXT_APP_SECRET: secret-de-test-e2e-de-l-admin-assez-long-pour-sceller
       # Lien « Voir le site » de la barre latérale.
       NUXT_PUBLIC_SITE_URL: http://127.0.0.1:14000
+      # Santé du site vue depuis l'admin, par le réseau Docker (DSH-02).
+      NUXT_SITE_HEALTH_URL: http://site:3000/api/health
     volumes:
       - data:/data
       - uploads:/uploads

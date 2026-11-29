@@ -18,6 +18,11 @@ export default defineNuxtConfig({
     // AUT-07 : cookie scellé, HttpOnly, Secure, SameSite=Strict, 7 jours (prolongé
     // à chaque requête). Scellé avec le secret de l'app : NUXT_APP_SECRET
     // (32 caractères au moins), jamais versionné (AUT-18).
+    // DSH-02 : santé du site public vue depuis l'admin (NUXT_SITE_HEALTH_URL),
+    // par le réseau Docker (http://site:3000/api/health). Vide : l'adresse publique.
+    siteHealthUrl: '',
+    // DSH-03 : état écrit par la sauvegarde nocturne (NUXT_BACKUP_STATUS_PATH, DEP-28).
+    backupStatusPath: fileURLToPath(new URL('../../.data/backup-status.json', import.meta.url)),
     public: {
       // Adresse du site public, pour « Voir le site » (NUXT_PUBLIC_SITE_URL).
       siteUrl: '',

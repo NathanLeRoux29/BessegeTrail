@@ -33,7 +33,7 @@ test('AUT-03 : à la première connexion, le mot de passe temporaire doit être 
 
   await fillPasswordForm(page, temporaryPassword('compte'), chosenPassword)
   await expect(page).toHaveURL(/\/$/)
-  await expect(page.getByText(`Bonjour ${editor.name}.`)).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Bonjour ${editor.name}`)
 })
 
 test('AUT-10 : dans « Mon compte », l’éditeur modifie son prénom et son mot de passe, l’ancien étant exigé', async ({ page }) => {
@@ -53,7 +53,7 @@ test('AUT-10 : dans « Mon compte », l’éditeur modifie son prénom et son mo
   await expect(page.getByText('Mot de passe modifié. Vos autres sessions ont été fermées.')).toBeVisible()
 
   await page.goto('/')
-  await expect(page.getByText('Bonjour Dominique-Anne.')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bonjour Dominique-Anne')
 })
 
 test('AUT-10 : le nouveau mot de passe est celui qui permet de se connecter', async ({ page }) => {

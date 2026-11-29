@@ -235,7 +235,10 @@ a,
 a:hover,
 .nav-link:hover { background: color-mix(in srgb, var(--color-background) 8%, transparent); }
 
-a[aria-current='page'] {
+/* Lien de la page courante, dans la navigation (le nom du site, qui mène aussi
+ * au tableau de bord, n'est pas mis en avant). */
+nav a[aria-current='page'],
+.sidebar-user a[aria-current='page'] {
   font-weight: 650;
   background: color-mix(in srgb, var(--color-background) 14%, transparent);
   box-shadow: inset 3px 0 0 var(--color-primary);

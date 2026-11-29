@@ -143,7 +143,10 @@ en un clic de merge, sauvegardes et surveillance.
   envoie sur le Google Drive de l'association avec `rclone`. 30 jours de
   sauvegardes sont conservés.
 - **DEP-28** — La tâche écrit son résultat (date, succès ou échec) dans un fichier
-  lu par l'admin (spec 07, DSH-03).
+  lu par l'admin (spec 07, DSH-03) : `backup-status.json` du volume `data`
+  (`NUXT_BACKUP_STATUS_PATH`), au format
+  `{ "date": "<ISO 8601>", "success": true, "lastSuccess": "<ISO 8601>" }`
+  (`lastSuccess` : date de la dernière réussite, `null` s'il n'y en a jamais eu).
 - **DEP-29** — La procédure de restauration est documentée et testée au moins une
   fois avant la mise en ligne.
 - **DEP-30** — UptimeRobot surveille `trail-besseges.fr` et

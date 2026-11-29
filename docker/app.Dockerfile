@@ -31,6 +31,7 @@ ENV NODE_ENV=production \
     PORT=3000 \
     NUXT_APP_VERSION="${VERSION}" \
     NUXT_DATABASE_PATH=/data/bessege.sqlite \
+    NUXT_BACKUP_STATUS_PATH=/data/backup-status.json \
     NUXT_UPLOADS_DIR=/uploads
 # Dossiers de la base SQLite et des fichiers envoyés (volumes en production) :
 # l'admin y écrit, le site les lit (volumes montés en lecture seule).
