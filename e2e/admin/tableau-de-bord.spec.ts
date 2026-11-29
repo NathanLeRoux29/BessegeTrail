@@ -62,3 +62,43 @@ test('DSH-14 : une tuile par page éditable, avec son état', async () => {
   await tiles.filter({ hasText: 'Infos pratiques' }).click()
   await expect(page).toHaveURL(/\/pages\/infos-pratiques$/)
 })
+
+test('DSH-10 : Umami indisponible : message dédié, le reste du tableau de bord fonctionne', async () => {
+  await page.goto('/')
+
+  await expect(page.getByRole('region', { name: 'Fréquentation' })).toContainText('Statistiques indisponibles pour le moment')
+  await expect(page.getByRole('region', { name: 'État du site' }).locator('[data-indicator="site"]')).toContainText('Site en ligne')
+  await expect(page.getByRole('region', { name: 'Modifier une page' }).getByRole('link')).toHaveCount(10)
+})
+
+test('DSH-06 à DSH-08 : chiffres, courbe des visiteurs par jour avec son tableau, et listes', async () => {
+  const stats = {
+    visitors: 1240,
+    pageviews: 3980,
+    registerClicks: 312,
+    perDay: [{ date: '2026-11-26', visitors: 20 }, { date: '2026-11-27', visitors: 30 }, { date: '2026-11-28', visitors: 45 }],
+    topPages: [{ label: 'Accueil', value: 900 }],
+    registerByRace: [{ label: 'La Cévenole', value: 150 }],
+    referrers: [{ label: 'google.com', value: 500 }],
+    devices: [{ label: 'Mobile', value: 800 }, { label: 'Ordinateur', value: 200 }],
+  }
+  await page.route('**/api/dashboard/stats?*', route => route.fulfill({ json: stats }))
+  await page.goto('/')
+  const section = page.getByRole('region', { name: 'Fréquentation' })
+
+  await expect(section).toContainText(/Visiteurs uniques\s*1\s240/)
+  await expect(section).toContainText(/Clics « S’inscrire »\s*312/)
+  await expect(section.locator('svg .chart-line')).toHaveAttribute('d', /^M.+L.+L/)
+  await section.getByText('Voir le tableau des visiteurs par jour').click()
+  await expect(section.getByRole('table')).toBeVisible()
+  await expect(section.getByRole('table').getByRole('row')).toHaveCount(4)
+  await expect(section.getByRole('table')).toContainText('vendredi 27 novembre')
+  await expect(section).toContainText('La Cévenole')
+  await expect(section).toContainText(/Mobile\s*80 %/)
+
+  const request = page.waitForRequest(/\/api\/dashboard\/stats\?periode=7j/)
+  await section.getByRole('button', { name: '7 jours' }).click()
+  await request
+  await expect(section.getByRole('button', { name: '7 jours' })).toHaveAttribute('aria-pressed', 'true')
+  await page.unroute('**/api/dashboard/stats?*')
+})

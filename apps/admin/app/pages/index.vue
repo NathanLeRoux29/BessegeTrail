@@ -158,6 +158,8 @@ function check() {
         </li>
       </ul>
     </section>
+
+    <DashboardStats />
   </div>
 </template>
 

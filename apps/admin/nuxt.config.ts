@@ -23,6 +23,13 @@ export default defineNuxtConfig({
     siteHealthUrl: '',
     // DSH-03 : état écrit par la sauvegarde nocturne (NUXT_BACKUP_STATUS_PATH, DEP-28).
     backupStatusPath: fileURLToPath(new URL('../../.data/backup-status.json', import.meta.url)),
+    // DSH-06 à DSH-09 : API d'Umami, lue par le serveur de l'admin (en Docker,
+    // http://umami:3000) : NUXT_UMAMI_URL, NUXT_UMAMI_USERNAME, NUXT_UMAMI_PASSWORD
+    // (secret), NUXT_UMAMI_WEBSITE_ID. Vides : « Statistiques indisponibles ».
+    umamiUrl: '',
+    umamiUsername: '',
+    umamiPassword: '',
+    umamiWebsiteId: '',
     public: {
       // Adresse du site public, pour « Voir le site » (NUXT_PUBLIC_SITE_URL).
       siteUrl: '',
