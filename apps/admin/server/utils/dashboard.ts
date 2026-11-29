@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, statfsSync } from 'node:fs'
 import { countdown } from '../../../../packages/shared/shared/content/countdown'
 import { formatWhen } from '../../../../packages/shared/shared/content/status'
 
@@ -74,4 +74,30 @@ export function readBackupFile(path: string): string | null {
   catch {
     return null
   }
+}
+
+export interface DiskSpace {
+  free: number
+  total: number
+}
+
+// DSH-05 : espace du disque qui porte un dossier (celui de la base).
+export function readDiskSpace(dir: string): DiskSpace | null {
+  try {
+    const { bavail, blocks, bsize } = statfsSync(dir)
+    return { free: bavail * bsize, total: blocks * bsize }
+  }
+  catch {
+    return null
+  }
+}
+
+// Alerte sous 20 % d'espace libre ; pourcentage arrondi à l'inférieur, pour ne
+// jamais afficher 20 % sous le seuil.
+export function diskIndicator(space: DiskSpace | null): Indicator {
+  if (!space || !space.total) return { tone: 'warn', label: 'Espace disque', detail: 'Inconnu' }
+  const ratio = space.free / space.total
+  const percent = Math.floor(ratio * 100)
+  if (ratio < 0.2) return { tone: 'danger', label: 'Espace disque presque plein', detail: `${percent} % libre : prévenir le développeur` }
+  return { tone: 'ok', label: 'Espace disque', detail: `${percent} % libre` }
 }

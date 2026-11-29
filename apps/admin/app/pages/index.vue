@@ -15,7 +15,7 @@ const siteUrl = useRuntimeConfig().public.siteUrl
 
 // Chargés dans le navigateur : la page s'affiche sans attendre la santé du site
 // (jusqu'à 5 secondes, DSH-02).
-const { data: status, refresh: refreshStatus } = useFetch<{ start: string, backup: Indicator, version: Indicator }>('/api/dashboard', { server: false, lazy: true })
+const { data: status, refresh: refreshStatus } = useFetch<{ start: string, backup: Indicator, version: Indicator, disk: Indicator }>('/api/dashboard', { server: false, lazy: true })
 const { data: site, pending: checking, refresh: refreshSite } = useFetch<Indicator>('/api/dashboard/site', { server: false, lazy: true })
 const { data: todo } = useFetch<{ items: { page: string, label: string, detail: string }[], tiles: { id: string, label: string, kind: string, state: 'Publié' | 'Brouillon' | 'Masquée' }[] }>('/api/dashboard/todo')
 const stateTone = { Publié: 'ok', Brouillon: 'warn', Masquée: 'muted' } as const
@@ -24,6 +24,7 @@ const indicators = computed(() => [
   { key: 'site', icon: 'globe', ...(checking.value || !site.value ? { tone: 'muted', label: 'Vérification…', detail: 'Site public' } : site.value) },
   { key: 'backup', icon: 'database', ...(status.value?.backup ?? { tone: 'muted', label: 'Sauvegarde', detail: '…' }) },
   { key: 'version', icon: 'tag', ...(status.value?.version ?? { tone: 'muted', label: 'Version', detail: '…' }) },
+  { key: 'disk', icon: 'layout', ...(status.value?.disk ?? { tone: 'muted', label: 'Espace disque', detail: '…' }) },
 ] as const)
 
 function check() {

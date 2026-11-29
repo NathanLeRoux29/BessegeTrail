@@ -19,7 +19,7 @@ test('DSH-01 : après la connexion, le tableau de bord salue l’éditeur et com
   await expect(page.getByText(/^Départ dans \d+ jours?$|^Départ dans moins d’un jour$|^La course a eu lieu$/)).toBeVisible()
 })
 
-test('DSH-02 à DSH-04 : l’état du site, la sauvegarde et la version', async () => {
+test('DSH-02 à DSH-05 : l’état du site, la sauvegarde, la version et l’espace disque', async () => {
   await page.goto('/')
   const state = page.getByRole('region', { name: 'État du site' })
 
@@ -27,6 +27,9 @@ test('DSH-02 à DSH-04 : l’état du site, la sauvegarde et la version', async 
   await expect(state.locator('[data-indicator="backup"]')).toContainText('Aucune sauvegarde')
   await expect(state.locator('[data-indicator="backup"]')).toContainText('Prévenir le développeur')
   await expect(state.locator('[data-indicator="version"]')).toContainText(/^(v\d+\.\d+\.\d+.*|Développement)Version en ligne$/)
+
+  // DSH-05 : espace disque du volume de la base.
+  await expect(state.locator('[data-indicator="disk"]')).toContainText(/\d+ % libre/)
 
   await state.getByRole('button', { name: 'Vérifier maintenant' }).click()
   await expect(state.locator('[data-indicator="site"]')).toContainText('Site en ligne')

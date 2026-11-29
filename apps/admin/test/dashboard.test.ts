@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { backupStatus, isSiteOnline, readBackupFile, siteIndicator, startLabel, versionLabel } from '../server/utils/dashboard'
+import { backupStatus, diskIndicator, isSiteOnline, readBackupFile, readDiskSpace, siteIndicator, startLabel, versionLabel } from '../server/utils/dashboard'
 
 // Site public simulé : santé correcte, en erreur, ou trop lent.
 let server: Server
@@ -111,5 +111,29 @@ describe('version et départ', () => {
     expect(startLabel('2026-11-28T20:00', now)).toBe('Départ dans moins d’un jour')
     expect(startLabel('2026-11-01T08:00', now)).toBe('La course a eu lieu')
     expect(startLabel('', now)).toBe('Date de départ à renseigner')
+  })
+})
+
+describe('espace disque', () => {
+  it('DSH-05 : l’espace libre est affiché en pourcentage', () => {
+    expect(diskIndicator({ free: 72, total: 100 })).toEqual({ tone: 'ok', label: 'Espace disque', detail: '72 % libre' })
+  })
+
+  it('DSH-05 : alerte en dessous de 20 % d’espace libre', () => {
+    expect(diskIndicator({ free: 19.6, total: 100 })).toEqual({ tone: 'danger', label: 'Espace disque presque plein', detail: '19 % libre : prévenir le développeur' })
+    expect(diskIndicator({ free: 5, total: 100 })).toMatchObject({ tone: 'danger', detail: '5 % libre : prévenir le développeur' })
+    expect(diskIndicator({ free: 20, total: 100 }).tone).toBe('ok')
+  })
+
+  it('DSH-05 : espace inconnu si le disque ne peut pas être lu', () => {
+    expect(diskIndicator(null)).toEqual({ tone: 'warn', label: 'Espace disque', detail: 'Inconnu' })
+  })
+
+  it('DSH-05 : l’espace du disque qui porte la base est lu', () => {
+    const space = readDiskSpace(tmpdir())
+
+    expect(space!.total).toBeGreaterThan(0)
+    expect(space!.free).toBeGreaterThanOrEqual(0)
+    expect(readDiskSpace('/dossier/inexistant')).toBeNull()
   })
 })
