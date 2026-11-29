@@ -3,6 +3,7 @@ import { blockSchemas } from '../../../../packages/shared/shared/content/blocks'
 import { editorPages, pageBlockKeys } from '../../../../packages/shared/shared/content/pages'
 import { blocks } from '../../../../packages/shared/server/database/schema'
 import { openWritableDatabase } from '../../../../packages/shared/server/utils/database'
+import { recordVersion } from './history'
 
 // Publication et annulation d'une page entière (CNT-09, CNT-10).
 
@@ -39,6 +40,7 @@ export function publishPage(path: string, page: string, userId: number, now = ne
         .where(eq(blocks.key, key))
         .run()
     }
+    if (drafts.length) recordVersion(tx, page, keys, userId, now)
     return drafts.map(({ key }) => key)
   })
 }

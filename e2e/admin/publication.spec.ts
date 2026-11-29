@@ -170,3 +170,24 @@ test('EDI-23 : « Voir la page en ligne » ouvre la version publiée dans un nou
   await expect(page.getByRole('link', { name: 'Voir la page en ligne (nouvel onglet)' })).toHaveAttribute('href', 'http://127.0.0.1:14000/confidentialite')
   await expect(page.getByRole('link', { name: 'Voir la page en ligne (nouvel onglet)' })).toHaveAttribute('target', '_blank')
 })
+
+test('CNT-14 / CNT-15 : l’historique liste les versions publiées ; une version restaurée devient le brouillon', async () => {
+  await page.goto('/pages/confidentialite')
+  await title().fill('Nouvelle politique')
+  await page.getByRole('button', { name: 'Publier' }).click()
+  await page.getByRole('dialog', { name: 'Publier cette page ?' }).getByRole('button', { name: 'Publier' }).click()
+  await expect(status()).toContainText('Publié')
+
+  await page.getByRole('button', { name: 'Historique' }).click()
+  const history = page.getByRole('dialog', { name: 'Versions publiées' })
+  await expect(history.getByRole('listitem')).toHaveCount(2)
+  await expect(history.getByRole('listitem').first()).toContainText('Nouvelle politique')
+  await expect(history.getByRole('listitem').first()).toContainText(/Publiée aujourd’hui à \d+ h \d\d par Lou/)
+
+  await history.getByRole('listitem').filter({ hasText: 'Vos données' }).getByRole('button', { name: /^Restaurer/ }).click()
+  await page.getByRole('dialog', { name: 'Restaurer cette version ?' }).getByRole('button', { name: 'Restaurer' }).click()
+
+  await expect(messages()).toContainText('Version restaurée en brouillon')
+  await expect(title()).toHaveValue('Vos données')
+  await expect(status()).toContainText('Modifications non publiées')
+})

@@ -13,7 +13,7 @@ const page = editorPages.find(candidate => candidate.id === route.params.page)
 if (!page) throw createError({ statusCode: 404, statusMessage: 'Page inconnue', fatal: true })
 useHead({ title: `${page.label} · Back-office du Trail de Bessèges` })
 
-const { working, issues, errorCount, sectionErrors, unsaved, hasDraft, status, busy, save, publish, cancel } = await useEditorPage(page)
+const { working, issues, errorCount, sectionErrors, unsaved, hasDraft, status, busy, save, publish, cancel, reload } = await useEditorPage(page)
 const { confirm } = useConfirm()
 const { notify } = useToasts()
 const siteUrl = useRuntimeConfig().public.siteUrl.replace(/\/$/, '')
@@ -165,6 +165,11 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <div class="actions">
+        <VersionHistory
+          :page="page!.id"
+          :unsaved="unsaved"
+          @restored="reload"
+        />
         <button
           class="cancel"
           type="button"

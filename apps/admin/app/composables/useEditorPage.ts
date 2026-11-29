@@ -113,5 +113,10 @@ export async function useEditorPage(page: EditorPage) {
     }, 'Modifications annulées : la version en ligne est rétablie.', 'L’annulation a échoué. Réessayez.')
   }
 
-  return { working, issues, errorCount, sectionErrors, unsaved, hasDraft, status, busy, save, publish, cancel }
+  // Contenu changé ailleurs (version restaurée, CNT-15) : relecture.
+  async function reload() {
+    await refresh()
+  }
+
+  return { working, issues, errorCount, sectionErrors, unsaved, hasDraft, status, busy, save, publish, cancel, reload }
 }
