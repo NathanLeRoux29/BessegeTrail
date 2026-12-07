@@ -93,7 +93,7 @@ services:
   # Statistiques de visite (stats.trail-besseges.fr), version figée.
   umami:
     <<: *app
-    image: ghcr.io/umami-software/umami:3.5.0
+    image: ghcr.io/umami-software/umami:3.5.1
     environment:
       DATABASE_URL: ${UMAMI_DATABASE_URL:?}
       APP_SECRET: ${UMAMI_APP_SECRET:?}
