@@ -14,10 +14,10 @@
     "@adonisjs/hash": "^10.1.1",
     "better-sqlite3": "^13.2.0",
     "drizzle-orm": "catalog:",
-    "fast-xml-parser": "^5.12.1",
+    "fast-xml-parser": "^5.12.2",
     "nuxt": "catalog:",
-    "nuxt-auth-utils": "^0.6.2",
-    "sharp": "^0.35.5",
+    "nuxt-auth-utils": "^0.6.5",
+    "sharp": "^0.35.6",
     "vue": "catalog:",
     "vue-router": "catalog:",
     "zod": "^4.6.7"
